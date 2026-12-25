@@ -11,6 +11,8 @@
     "engine": "node scripts/engine.js",
     "home": "node scripts/home.js",
     "installer": "node scripts/installer.js",
+    "engine:windows": "node scripts/engine-windows.js",
+    "installer:windows": "tauri build --config src-tauri/tauri.installer.windows.json",
     "test": "vitest run",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test:boot": "cargo test --manifest-path src-tauri/Cargo.toml --test boot --test screen --test sound -- --ignored --nocapture --test-threads=1",

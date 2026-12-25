@@ -1,6 +1,7 @@
 //! Records the desktop of a real Android with its sound. It uses a data folder
 //! of ThabiPhone that has a phone already, such as the one of a test copy:
 //! `THABIPHONE_TEST_DATA=<folder> cargo test --test recording -- --ignored --nocapture`.
+#![cfg(target_os = "macos")]
 
 mod common;
 

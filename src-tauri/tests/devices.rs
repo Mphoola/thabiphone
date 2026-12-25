@@ -5,11 +5,13 @@
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+#[cfg(unix)]
 use std::time::Duration;
 
 use async_trait::async_trait;
 use tempfile::TempDir;
 use thabiphone_lib::adb::Adb;
+#[cfg(unix)]
 use thabiphone_lib::config::NoteSettings;
 use thabiphone_lib::core::AppState;
 use thabiphone_lib::core::first_phone::Opening;

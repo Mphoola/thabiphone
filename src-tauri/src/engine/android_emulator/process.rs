@@ -410,7 +410,7 @@ impl Launcher {
         Command::new(sdk.emulator())
             .args(["-avd", avd::NAME])
             // `-accel on` makes the emulator refuse to start without a hypervisor.
-            .args(["-accel", "on", "-gpu", "host"])
+            .args(["-accel", "on", "-gpu", &avd::graphics()])
             .args(["-feature", features(config.vulkan)])
             .args(["-no-window", "-no-boot-anim", "-no-metrics"])
             .args(snapshot_options(continues))

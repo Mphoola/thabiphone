@@ -70,6 +70,21 @@ mod host {
     }
 }
 
+/// A folder's real place, as other programs write it. Windows itself answers in
+/// a longer form, which begins with `\\?\` and equals no usual path.
+pub fn real_path(folder: &Path) -> std::io::Result<std::path::PathBuf> {
+    let path = folder.canonicalize()?;
+    #[cfg(windows)]
+    if let Some(usual) = path.to_str().and_then(|path| path.strip_prefix(r"\\?\"))
+        && !usual.starts_with("UNC")
+    {
+        return Ok(usual.into());
+    }
+    Ok(path)
+}
+
+#[cfg(windows)]
+pub use host::use_hidden_console;
 pub use host::{default_android_sdk, emulator_discovery_folder, hypervisor_available};
 
 /// The memory that these processes cost this computer, where the system can
@@ -162,7 +177,7 @@ impl PlatformInfo {
 
 /// Free space on the disk that holds `folder`, or `None` when it is unknown.
 pub fn free_space(folder: &Path) -> Option<u64> {
-    let folder = folder.canonicalize().ok()?;
+    let folder = real_path(folder).ok()?;
     let disks = Disks::new_with_refreshed_list().ok()?;
     disks
         .iter()

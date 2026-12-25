@@ -23,7 +23,7 @@ struct Leftover {
 
 pub async fn stop(server: &Server, discovery_folder: &Path, devices_folder: &Path) {
     let adb = server.adb();
-    let Ok(devices_folder) = devices_folder.canonicalize() else {
+    let Ok(devices_folder) = crate::platform::real_path(devices_folder) else {
         return; // No device has ever been started.
     };
     for Leftover { file, console_port } in find(discovery_folder, &devices_folder) {

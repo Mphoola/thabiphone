@@ -232,6 +232,7 @@ pm uninstall {HOME} || true"
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use super::*;
 
     #[cfg(unix)]

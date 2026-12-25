@@ -56,6 +56,14 @@ fn image_folder(sdk: &Sdk, folder: &Path) -> String {
     format!("{}/", path.display())
 }
 
+/// The computer's own graphics chip. Only a debug build can choose another way,
+/// for machines without a chip that run the tests.
+pub fn graphics() -> String {
+    let chosen = std::env::var("THABIPHONE_GPU").ok();
+    let chosen = chosen.filter(|_| cfg!(debug_assertions));
+    chosen.unwrap_or_else(|| "host".into())
+}
+
 /// The device's virtual hardware.
 pub fn definition(sdk: &Sdk, config: &LaunchConfig) -> Result<String, EmulatorError> {
     let image_folder = image_folder(sdk, &config.system_image);
@@ -84,7 +92,7 @@ pub fn definition(sdk: &Sdk, config: &LaunchConfig) -> Result<String, EmulatorEr
         ("hw.lcd.density", config.display_density.to_string()),
         ("hw.lcd.vsync", config.frame_rate.to_string()),
         ("hw.gpu.enabled", "yes".to_owned()),
-        ("hw.gpu.mode", "host".to_owned()),
+        ("hw.gpu.mode", graphics()),
         ("hw.keyboard", "yes".to_owned()),
         // Unused hardware costs memory and, for the camera and microphone,
         // would make macOS ask the user for permission.

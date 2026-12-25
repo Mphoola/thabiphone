@@ -35,6 +35,8 @@ const DATABASE_FILE: &str = "thabiphone.db";
 pub fn run() {
     // SAFETY: this is the first thing ThabiPhone does.
     unsafe { server::separate() };
+    #[cfg(windows)]
+    platform::use_hidden_console();
     tauri::Builder::default()
         .setup(setup)
         .invoke_handler(tauri::generate_handler![

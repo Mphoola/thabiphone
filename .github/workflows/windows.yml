@@ -1,0 +1,97 @@
+name: Windows
+on:
+  push:
+    branches: [windows]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows
+  cancel-in-progress: true
+env:
+  # The engine that the test with real Android uses, see docs/windows.md.
+  ENGINE_URL: https://github.com/lineageos-avd/android-emulator/releases/download/source-35.3.8-preview.1/sdk-repo-windows-emulator-30.zip
+  IMAGE_URL: https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
+  IMAGE_SHA1: 5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1
+jobs:
+  check:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm ci
+      # The left out test prepares the engine for a Mac, with tools of macOS.
+      - run: npm test -- --exclude tests/engine.test.js
+        if: always()
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --no-fail-fast
+        if: always()
+      - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
+        if: always()
+
+  android:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-android-tools
+      - name: Collect adb
+        shell: msys2 {0}
+        run: bash scripts/adb-windows.sh adb
+      - name: Get the engine and Android
+        shell: bash
+        run: |
+          curl -fsSL -o engine.zip "$ENGINE_URL"
+          curl -fsSL -o image.zip "$IMAGE_URL"
+          echo "$IMAGE_SHA1  image.zip" | sha1sum -c
+          images="$(cygpath "$LOCALAPPDATA")/Android/Sdk/system-images/android-34/default"
+          mkdir -p "$images"
+          unzip -q image.zip -d "$images" && rm image.zip
+          echo "THABIPHONE_TEST_IMAGE=$(cygpath -w "$images/x86_64")" >> "$GITHUB_ENV"
+          unzip -l engine.zip | sort -k1 -n -r | head -40
+          node scripts/engine-windows.js engine.zip "$(sha256sum engine.zip | cut -d' ' -f1)" adb
+      - name: Ask the engine about this machine
+        shell: bash
+        run: |
+          src-tauri/engine/emulator/emulator.exe -accel-check || true
+          cd /tmp && "$GITHUB_WORKSPACE/src-tauri/engine/platform-tools/adb.exe" version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm ci && npm run build
+        shell: bash
+      - name: Start real Android
+        shell: bash
+        env:
+          # This machine has no graphics chip.
+          THABIPHONE_GPU: swiftshader_indirect
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture --test-threads=1
+      - name: Use its screen
+        if: always()
+        shell: bash
+        env:
+          THABIPHONE_GPU: swiftshader_indirect
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test screen -- --ignored --nocapture --test-threads=1
+      - name: Save it and go on
+        if: always()
+        shell: bash
+        env:
+          THABIPHONE_GPU: swiftshader_indirect
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test saved -- --ignored --nocapture
+      - name: Show what still runs
+        if: always()
+        shell: pwsh
+        run: Get-Process | Where-Object Name -match 'qemu|emulator|adb|netsim' | Format-Table Name, Id, WorkingSet64

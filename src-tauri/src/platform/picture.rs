@@ -26,7 +26,10 @@ mod host {
     use crate::errors::EmulatorError;
 
     #[derive(Default)]
-    pub struct Pictures;
+    pub struct Pictures {
+        // Nothing to keep, but the same shape as on a Mac.
+        _nothing: (),
+    }
 
     impl Pictures {
         pub async fn show<R: Runtime>(

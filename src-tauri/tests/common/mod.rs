@@ -66,7 +66,7 @@ pub fn config(folder: &Path) -> LaunchConfig {
         system_image,
         // macOS reaches its temporary folder through a link; adb reports the
         // real path.
-        device_folder: folder.canonicalize().unwrap(),
+        device_folder: thabiphone_lib::platform::real_path(folder).unwrap(),
     }
 }
 
