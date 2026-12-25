@@ -49,7 +49,9 @@ export function complete(packages) {
           ? usual("MPL-2.0", /Mozilla Public License Version 2\.0/i)
           : one.licence === "BSD-3-Clause"
             ? usual("BSD-3-Clause", /Redistribution and use/)
-            : null;
+            : one.licence === "BSL-1.0"
+              ? usual("BSL-1.0", /Boost Software License/i)
+              : null;
     if (!text) throw new Error(`${one.name} ${one.version} has no licence text (${one.licence || "none named"})`);
     return { ...one, texts: [`Copyright (c) ${one.authors || `the authors of ${one.name}`}\n\n${text}`] };
   });

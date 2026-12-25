@@ -37,7 +37,12 @@ jobs:
         if: always()
 
   android:
-    runs-on: windows-2022
+    # Both have the hypervisor, but not the same version of Windows.
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
