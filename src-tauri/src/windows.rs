@@ -10,6 +10,7 @@ use tauri::{
     WebviewWindowBuilder,
 };
 
+use crate::config::Theme;
 use crate::core::AppState;
 use crate::device::{DeviceId, profile};
 use crate::errors::EmulatorError;
@@ -396,6 +397,16 @@ fn focus<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
     window.set_focus()
 }
 
+/// The phone's own bar is dark in every look, and a light title bar above it
+/// hides its buttons while another window is in front.
+pub fn theme_of(label: &str, theme: Theme) -> Option<tauri::Theme> {
+    if label == PHONE {
+        Some(tauri::Theme::Dark)
+    } else {
+        theme.for_window()
+    }
+}
+
 /// Each window has the saved theme from the start and stays hidden until its
 /// page has loaded, which avoids a blank flash.
 fn build<R: Runtime>(
@@ -410,7 +421,7 @@ fn build<R: Runtime>(
     let settings = app.state::<AppState>().settings().unwrap_or_default();
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App(address.into()))
         .title(&app.package_info().name)
-        .theme(settings.theme.for_window())
+        .theme(theme_of(label, settings.theme))
         .center()
         .visible(false)
         .on_page_load(|window, page| {
@@ -431,6 +442,14 @@ pub fn problem(error: tauri::Error) -> EmulatorError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_phone_has_a_dark_title_bar_in_every_look() {
+        for theme in [Theme::System, Theme::Light, Theme::Dark] {
+            assert_eq!(theme_of(PHONE, theme), Some(tauri::Theme::Dark));
+            assert_eq!(theme_of(MANAGER, theme), theme.for_window());
+        }
+    }
 
     const ROOM: Size = Size {
         width: 1400.0,

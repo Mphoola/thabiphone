@@ -2,13 +2,18 @@
 
 The newest version is at the top.
 
-## Not released yet
+## 0.1.8 (25 December 2026)
 
 ### New
 
 - ThabiPhone's own code has a licence: the GNU General Public License, version 3. Settings shows it under About.
 - Settings also names every open-source package in ThabiPhone, with its licence. The list is made with each build, from what is really inside.
 - A new README, and a page for developers in `docs/development.md`.
+
+### Fixed
+
+- The sign that shows a running recording is red again, and "Exit full screen" looks like a button again.
+- With the light look, the title bar of the phone's window was white and its buttons could not be seen while another window was in front. It is now dark in every look, like the bar below it.
 
 ## 0.1.7 (25 December 2026)
 

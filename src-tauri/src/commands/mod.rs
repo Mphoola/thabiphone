@@ -25,6 +25,7 @@ use crate::errors::EmulatorError;
 use crate::image::library::Progress;
 use crate::licences::{Licence, Licences};
 use crate::platform::{self, PlatformInfo};
+use crate::windows::theme_of;
 
 #[tauri::command(async)]
 pub fn get_platform_info() -> Result<PlatformInfo, EmulatorError> {
@@ -70,8 +71,8 @@ pub fn update_settings<R: Runtime>(
     state.save_settings(&settings)?;
     // The setting is saved and the page follows it, so a title bar that keeps
     // its old colour is not worth failing for.
-    for window in app.webview_windows().values() {
-        if let Err(error) = window.set_theme(settings.theme.for_window()) {
+    for (label, window) in app.webview_windows() {
+        if let Err(error) = window.set_theme(theme_of(&label, settings.theme)) {
             tracing::warn!(%error, "window theme unchanged");
         }
     }
