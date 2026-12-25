@@ -35,7 +35,8 @@ async function loadPackages({ target }) {
 <template>
   <p>
     ThabiPhone. Copyright (C) 2026 Mphoola. It is free software under the GNU General Public License,
-    version 3, and comes with no warranty. The parts below have their own licences.
+    version 3, and comes with no warranty. Its icon was drawn for ThabiPhone and has the same licence.
+    The parts below have their own licences.
   </p>
   <p>
     ThabiPhone runs Android with its own build of the open-source Android Emulator, which contains QEMU

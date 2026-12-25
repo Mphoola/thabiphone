@@ -2,6 +2,12 @@
 
 The newest version is at the top.
 
+## 0.1.9 (25 December 2026)
+
+### New
+
+- ThabiPhone has a new icon: a phone with a sunset at the lake, as in the app's own logo. It replaces the green placeholder.
+
 ## 0.1.8 (25 December 2026)
 
 ### New

@@ -1,3 +1,5 @@
+<img src="src-tauri/icons/128x128@2x.png" alt="ThabiPhone's icon: a phone that shows a sunset at a lake" width="96">
+
 # ThabiPhone
 
 **Android on your Mac, as a desktop with real windows.** ThabiPhone is a lightweight Android emulator for Macs with Apple Silicon. It brings its own engine, so you need neither Android Studio nor an Android SDK to use it.
@@ -200,6 +202,8 @@ ThabiPhone's own code is free software under the [GNU General Public License, ve
 - **The engine** is a separate program: an own build of the Android Emulator, which contains QEMU under the GNU General Public License version 2 and parts under other licences. The recipe, patches and sources are in [thabiphone-engine](https://github.com/Mphoola/thabiphone-engine).
 - **adb** is built from [android-tools](https://github.com/nmeum/android-tools), under the Apache License 2.0 and others.
 - **The photos of Lake Malawi** have the Creative Commons licences below.
+
+ThabiPhone's icon was drawn for ThabiPhone and has the same licence as its code.
 
 ThabiPhone is built with [Tauri](https://tauri.app), [Vue](https://vuejs.org), [Rust](https://www.rust-lang.org) and many open-source packages. A built app lists them with their licences in Settings.
 
