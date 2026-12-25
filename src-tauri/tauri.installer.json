@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "targets": ["app"],
+    "resources": { "engine": "engine", "home.apk": "home.apk", "photos": "photos" },
+    "macOS": { "signingIdentity": "-", "entitlements": "Entitlements.plist" }
+  }
+}

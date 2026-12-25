@@ -1,0 +1,130 @@
+# What has changed in ThabiPhone
+
+The newest version is at the top.
+
+## Not released yet
+
+### New
+
+- ThabiPhone's own code has a licence: the GNU General Public License, version 3. Settings shows it under About.
+- Settings also names every open-source package in ThabiPhone, with its licence. The list is made with each build, from what is really inside.
+- A new README, and a page for developers in `docs/development.md`.
+
+## 0.1.7 (25 December 2026)
+
+### New
+
+- **Android apps among the Mac's own apps**: right-click an app in "All apps" and choose "Add to Mac". It then has its own icon in Applications, in the folder ThabiPhone Apps in your home folder, and you can drag it into the Mac's Dock. A click starts ThabiPhone if needed and opens the app. "Remove from Mac" in the same menu takes it away again.
+- **Android's notifications on the Mac**: switch them on in Settings and choose the apps. Codes for signing in and contents that an app wants to keep hidden are never shown, only that something came. ThabiPhone stores none of them. While at least one app is chosen, the phone does not sleep when you do not use it, but stays in eco mode.
+- **Mini window** in the "…" menu: only Android's picture in a small window above all others, with sound. Escape or the button at the top right brings the full window back.
+- **Camera and microphone** of the Mac for apps in Android, each with its own switch in the phone's settings. Both are off until you want them, and macOS asks you the first time. Android sees the Mac's camera as its back camera. A sign in the bar shows that Android can use them. After a change, Android starts from the beginning once.
+
+### Corrected
+
+- If a crash or an empty battery took ThabiPhone's desktop out of Android, it now comes back by itself. After an update, ThabiPhone also waits until Android has written it to its disk.
+
+With the new features off, starting, closing, memory and moving pictures were compared with 0.1.2 and are the same within the usual spread.
+
+## 0.1.6 (25 December 2026)
+
+### New
+
+- **Power button** at the bottom left of "All apps", and in the toolbar of an upright phone:
+  - **Lock** asks for your code at once, and open apps stay open. The keys Control, Command and L do the same. A phone without a code offers to choose one.
+  - **Sleep** pauses Android and turns the window dark until you click or press a key. Moving the mouse does not wake it. If sound, a download or a recording still runs, it says so first.
+  - **Restart** starts Android from the beginning, after a question.
+  - **Shut down** does the same as closing the window.
+- **Shared folder**: what you put into the folder ThabiPhone in your home folder appears in Android, and the other way round. Switch it on in Settings, under Files, and open it from the "…" menu. Nothing is deleted because the other side deleted it, and when both sides changed a file, both versions stay. Off, it costs nothing.
+
+### Better
+
+- **The phone's disk gets smaller again**: when you delete apps or files in Android, the Mac gets the space back. ThabiPhone does that once a day while you do not use the phone. This needs a new version of our engine, so the first start after the update begins from the beginning and takes longer. Your apps and files stay.
+
+Starting, closing, memory and moving pictures were compared with 0.1.2 and are the same within the usual spread.
+
+### Corrected
+
+- **Escape** closes menus, questions and the list of all apps.
+
+## 0.1.5 (25 December 2026)
+
+### New
+
+- **Your own sign-in screen**: a desktop phone with a PIN, password or pattern now asks for it on your wallpaper, like a computer. Type at once and press Enter. It tells you when the code is wrong, and how long Android makes you wait after too many tries. Android itself still checks the code, and ThabiPhone never stores it.
+- **Eight photos of Lake Malawi** as wallpapers, next to the drawn lake. Their photographers are named in Settings, under the licences.
+- **Record the screen** with sound from the "…" menu. The films go to your Movies folder, and a red sign shows while it records.
+
+### Better
+
+- **New opening and closing screens**: a photo of Lake Malawi over the whole window, the name ThabiPhone in the middle, and one thin loader below it. Then it fades into your desktop. A start that takes long says so.
+- The bar at the top comes only with the desktop, and not on the opening, sign-in and closing screens. In full screen, the way out there comes when the mouse is at the upper edge.
+- ThabiPhone's memory no longer grows with every start on a phone with a screen lock, either.
+
+### Fixed
+
+- The window no longer flashes white, or stands upright for a moment, when it opens.
+- The fisher's boat and the sun on the water were missing in the drawn lake on the desktop.
+
+## 0.1.4 (25 December 2026)
+
+### New
+
+- **Eco mode**: while you work in another app, Android uses only the Mac's economical cores, so the Mac stays cool. It gets everything back as soon as you return, and it is never slowed down while it plays sound. On by default, with a switch in Settings.
+- **Sleep when idle**: Android pauses after 10 minutes without use, unless it plays sound, downloads or installs something. It wakes when you move the mouse over it. Settings has 5, 10 and 30 minutes, and never. Messages and alarms wait until it wakes.
+- **Free memory** in the "…" menu closes what Android keeps in the background, and tells how much apps got back. Open apps stay open. The Mac itself gets this memory back when ThabiPhone closes.
+
+## 0.1.3 (25 December 2026)
+
+### Better
+
+- The back arrow in an app's title bar is hidden while the app is on its first page, and comes back once there is something to go back to. Android does not tell this of every app. Of the others, the arrow is hidden until you press something in the app.
+
+## 0.1.2 (25 December 2026)
+
+### Fixed
+
+- Closing ThabiPhone no longer takes longer every time. It had grown from about 3 to 19 seconds, and now stays at about 3 to 5 seconds.
+- ThabiPhone's memory no longer grows with every start. A video that was playing when you closed ThabiPhone may be paused at the next start. A phone with a PIN or another screen lock does not get this part yet.
+
+## 0.1.1 (25 December 2026)
+
+### New
+
+- **Close all** in the recent apps closes every open app at once.
+- **On-screen keyboard** is a switch in the "…" menu, and in the toolbar of an upright phone. It is off until you want it, because you type on your computer's keyboard. Each phone remembers it.
+- This list of changes, and a version number for every new installer.
+
+### Better
+
+- An app that kept its old size after you resized its window now refreshes by itself, and keeps the size you gave it. ThabiPhone only asks first when you may be typing or playing something.
+- The back arrow no longer makes an app disappear when there is nothing to go back to.
+
+### Fixed
+
+- The wallpaper fills a maximized ThabiPhone window, with no empty space at the left and right.
+
+## 0.1.0 (23 to 25 December 2026)
+
+Everything before had the same number. These are the most important steps, by day.
+
+### 25 December
+
+- Apps open at their right size, so that apps like Facebook no longer leave a part of their window white. Time, sound, notifications and Wi-Fi moved to the top right. The dock became glass.
+- Windows can be resized at every edge and fill the whole screen. Your wallpaper is there from the start and behind the recent apps.
+- You can change the wallpaper, and the desktop has the shape of your Mac's screen.
+- You choose which apps are in the dock and on the desktop.
+- The bar shows how much processor and memory the phone uses, and stays in full screen with the way out. Closing an app with its X also takes it off the recent apps.
+- New phones are desktops.
+
+### 24 December
+
+- The desktop: a wide Android with apps in windows.
+- The start screen with the lake, which follows the hour of the day.
+- Android starts about 4 seconds sooner with our own build of the engine, and no longer keeps a processor core busy for nothing.
+- macOS shows Android's picture directly, without a detour through the page.
+- The Play Store, full screen and faster starts.
+- Android's developer tools can use the running phone.
+
+### 23 December
+
+- The first versions: creating and starting phones, the screen with mouse and keyboard, installing apps from files, and ThabiPhone's own engine, so that Android Studio is not needed.

@@ -1,0 +1,76 @@
+[package]
+name = "thabiphone"
+version = "0.1.7"
+description = "A lightweight desktop app for running Android apps"
+authors = ["Mphoola"]
+license = "GPL-3.0-only"
+edition = "2024"
+rust-version = "1.95"
+
+[lib]
+# The suffix keeps the library and the binary apart on Windows, see
+# https://github.com/rust-lang/cargo/issues/8519
+name = "thabiphone_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+thiserror = "2.0.21"
+tracing = "0.1.45"
+tracing-appender = "0.2.6"
+async-trait = "0.1.92"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk"] }
+tokio = { version = "1.55.0", features = ["process", "sync", "time", "rt", "macros", "fs", "io-util"] }
+tonic = { version = "0.14.11", default-features = false, features = ["channel", "codegen"] }
+prost = "0.14.6"
+tonic-prost = "0.14.11"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+sha1 = "0.11"
+arboard = { version = "3.7.0", default-features = false }
+apk-info-axml = "1.1.1"
+apk-info-xml = "1.1.1"
+base64 = "0.22.1"
+rfd = { version = "0.18.0", default-features = false }
+tempfile = "3.27.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Only for tests on Linux. The other systems need no extra feature.
+rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+# For Android's picture behind the page. Tauri uses the same versions.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-quartz-core", "NSAppearance", "NSGraphics", "NSLayoutAnchor", "NSLayoutConstraint", "NSLayoutGuide", "NSResponder", "NSScreen", "NSView", "NSVisualEffectView"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes", "CFDictionary", "CFNumber", "CFString"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGColorSpace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSKeyValueCoding", "NSString", "NSValue"] }
+objc2-io-surface = { version = "0.3", default-features = false, features = ["std", "bitflags", "libc", "objc2", "objc2-core-foundation", "IOSurfaceRef", "IOSurfaceTypes"] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "CALayer", "CATransaction"] }
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+tokio = { version = "1.55.0", features = ["macros", "rt"] }
+
+# Full debug information makes the build folder several times larger. Lines are
+# enough for a readable failure, and nobody steps through the dependencies.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

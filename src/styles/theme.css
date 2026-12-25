@@ -1,0 +1,28 @@
+/* The theme follows the system unless the color-scheme meta tag pins it. */
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  /* The window, the rail beside it, and what lies on the window. */
+  --surface: light-dark(#f1f7fa, #12202a);
+  --surface-sidebar: light-dark(#e2eef4, #0c1820);
+  --raised: light-dark(#ffffff, #1b2d39);
+  --surface-hover: light-dark(#e0edf3, #25404f);
+  --surface-pressed: light-dark(#d0e4ed, #203643);
+  --surface-selected: light-dark(#cfe6f0, #1d4356);
+  --border: light-dark(#cfdfe7, #2f4856);
+  --text: light-dark(#14202f, #eef2f8);
+  --text-muted: light-dark(#48606d, #a9c0cb);
+  --accent: light-dark(#0b5f86, #7fd0e6);
+  --on-accent: light-dark(#ffffff, #04222e);
+  --danger: light-dark(#b3261e, #ff9d94);
+  --shadow: 0 1px 2px rgb(12 35 68 / 0.08), 0 4px 14px rgb(12 35 68 / 0.08);
+  --shadow-high: 0 16px 48px rgb(4 16 36 / 0.32);
+}
