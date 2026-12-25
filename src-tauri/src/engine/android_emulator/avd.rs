@@ -53,7 +53,14 @@ pub fn write(sdk: &Sdk, config: &LaunchConfig) -> Result<(), EmulatorError> {
 /// in full anywhere else.
 fn image_folder(sdk: &Sdk, folder: &Path) -> String {
     let path = folder.strip_prefix(sdk.root()).unwrap_or(folder);
-    format!("{}/", path.display())
+    let path = path.display().to_string();
+    // Windows takes both, and only one way of writing keeps saved states valid.
+    let path = if cfg!(windows) {
+        path.replace('\\', "/")
+    } else {
+        path
+    };
+    format!("{path}/")
 }
 
 /// The computer's own graphics chip. Only a debug build can choose another way,

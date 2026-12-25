@@ -58,9 +58,9 @@ jobs:
           echo "$IMAGE_SHA1  image.zip" | sha1sum -c
           images="$(cygpath "$LOCALAPPDATA")/Android/Sdk/system-images/android-34/default"
           mkdir -p "$images"
-          unzip -q image.zip -d "$images" && rm image.zip
+          "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C "$(cygpath -w "$images")" && rm image.zip
           echo "THABIPHONE_TEST_IMAGE=$(cygpath -w "$images/x86_64")" >> "$GITHUB_ENV"
-          unzip -l engine.zip | sort -k1 -n -r | head -40
+          "$SYSTEMROOT/System32/tar.exe" -tvf engine.zip | sort -k5 -n -r | head -45
           node scripts/engine-windows.js engine.zip "$(sha256sum engine.zip | cut -d' ' -f1)" adb
       - name: Ask the engine about this machine
         shell: bash

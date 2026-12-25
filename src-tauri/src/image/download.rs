@@ -39,10 +39,14 @@ pub async fn fetch(
     let context = || format!("Writing {}", path.display());
     let mut file = File::options()
         .create(true)
-        .append(true)
+        // Windows does not let a file that is only added to begin again.
+        .write(true)
+        .truncate(false)
         .open(path)
         .map_err(EmulatorError::io(context()))?;
-    let mut received = file.metadata().map_err(EmulatorError::io(context()))?.len();
+    let mut received = file
+        .seek(SeekFrom::End(0))
+        .map_err(EmulatorError::io(context()))?;
     if received == image.size_bytes {
         return Ok(());
     }

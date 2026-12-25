@@ -115,7 +115,7 @@ function rustPackages() {
 export function scriptPackages(files) {
   const folders = new Set();
   for (const file of files) {
-    const [, folder] = file.replace(/^\0/, "").match(/^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//) ?? [];
+    const [, folder] = file.replace(/^\0/, "").replaceAll("\\", "/").match(/^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//) ?? [];
     if (folder) folders.add(folder);
   }
   return [...folders].map((folder) => {
