@@ -29,10 +29,14 @@ Not part of the first version, because their code exists only for macOS: drawing
 - GitHub's free machine `windows-2022` can create virtual machines with the Windows Hypervisor Platform, so real Android can be tested there. It has no graphics chip and no sound, so those need a real computer. Debug builds take `THABIPHONE_GPU=swiftshader_indirect` for it.
 - On a person's computer that platform is usually off. It is switched on in "Turn Windows features on or off", as "Windows Hypervisor Platform", followed by a restart.
 - Google's Android 14 image with the Play Store for `x86_64` also runs apps made only for ARM. The one without Google does not.
-- The Windows parts of the engine's recipe come from [lineageos-avd/android-emulator](https://github.com/lineageos-avd/android-emulator). Until our own engine is built, the job `android` tests with that project's package. It never goes into an installer.
+- The Windows parts of the engine's recipe come from [lineageos-avd/android-emulator](https://github.com/lineageos-avd/android-emulator). Our own build of it has been used since 26 December 2026.
 - The random seed at the start is made for ARM only. Giving disk space back is not proven on Windows.
 - adb comes from MSYS2, built from source there. On Windows adb always uses `%USERPROFILE%\.android` for its own key, so ThabiPhone gives it a second key for its phones.
 - An app without a console makes Windows open a black window for every console program it starts. ThabiPhone takes an invisible console at its start instead.
+
+- Real Android 14 started on GitHub's Windows machines on 25 December 2026, in 93 and 131 seconds without a graphics chip. That says nothing about a real computer.
+- Some of GitHub's machines refuse the virtual machine with `WHPX: Failed to setup partition, hr=c0350005`. It depends on the processor that the run gets, and running it again helps.
+- On Windows `emulator.exe` starts the real engine as a second process. ThabiPhone finds its number in the engine's own description, and ends both together.
 
 ## Going on
 

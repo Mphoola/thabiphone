@@ -83,8 +83,22 @@ pub fn real_path(folder: &Path) -> std::io::Result<std::path::PathBuf> {
     Ok(path)
 }
 
+/// A process with all that it starts from now on. Only Windows needs that: there
+/// the engine runs in a second process, which would outlive the first.
+#[cfg(not(windows))]
+pub struct Family;
+
+#[cfg(not(windows))]
+impl Family {
+    pub fn of(_: u32) -> Self {
+        Self
+    }
+
+    pub fn end(&self) {}
+}
+
 #[cfg(windows)]
-pub use host::use_hidden_console;
+pub use host::{Family, use_hidden_console};
 pub use host::{default_android_sdk, emulator_discovery_folder, hypervisor_available};
 
 /// The memory that these processes cost this computer, where the system can

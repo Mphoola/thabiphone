@@ -164,7 +164,18 @@ impl Device {
     }
 
     pub async fn process(&self) -> Result<u32, EmulatorError> {
-        let Run { process, .. } = *self.run.lock().await;
+        let Run {
+            process,
+            grpc_port,
+            launched,
+        } = *self.run.lock().await;
+        // On Windows the started program starts another one, which has Android.
+        let process = if cfg!(windows) {
+            platform::emulator_discovery_folder()
+                .and_then(|folder| find_process(&folder, grpc_port, launched))
+        } else {
+            process
+        };
         process
             .filter(|_| self.is_active())
             .ok_or(EmulatorError::DeviceNotRunning)
@@ -543,9 +554,13 @@ impl Watcher {
                 self.start_failure.clone(),
             ),
         ));
+        let family = child.id().map(platform::Family::of);
         let exit = tokio::select! {
             exit = child.wait() => exit,
             Some(()) = kill.recv() => {
+                if let Some(family) = &family {
+                    family.end();
+                }
                 if let Err(error) = child.start_kill() {
                     tracing::warn!(%error, "engine could not be killed");
                 }
@@ -613,7 +628,8 @@ async fn watch_boot(
         let _ = kill.send(()).await;
         return;
     }
-    if log::draws_in_software(&log::read(&folder)) {
+    // Only a debug build can have chosen that, see `graphics`.
+    if avd::graphics() == "host" && log::draws_in_software(&log::read(&folder)) {
         let _ = failure.set("this computer's graphics chip cannot be used".into());
         tracing::error!("Android is drawn by the processor, so it is stopped");
         let _ = kill.send(()).await;
@@ -648,6 +664,25 @@ fn find_control(run: Run) -> Result<Control, EmulatorError> {
 }
 
 fn find_token(folder: &Path, grpc_port: u16, launched: SystemTime) -> Option<String> {
+    let (_, text) = find_description(folder, grpc_port, launched)?;
+    property(&text, "grpc.token").map(str::to_owned)
+}
+
+/// The file is called after the process, such as `pid_1234.ini`.
+fn find_process(folder: &Path, grpc_port: u16, launched: SystemTime) -> Option<u32> {
+    let (file, _) = find_description(folder, grpc_port, launched)?;
+    file.file_stem()?
+        .to_str()?
+        .strip_prefix("pid_")?
+        .parse()
+        .ok()
+}
+
+fn find_description(
+    folder: &Path,
+    grpc_port: u16,
+    launched: SystemTime,
+) -> Option<(PathBuf, String)> {
     std::fs::read_dir(folder)
         .ok()?
         .flatten()
@@ -659,9 +694,11 @@ fn find_token(folder: &Path, grpc_port: u16, launched: SystemTime) -> Option<Str
                 .and_then(|data| data.modified())
                 .is_ok_and(|modified| modified >= launched)
         })
-        .filter_map(|entry| std::fs::read_to_string(entry.path()).ok())
-        .find(|text| property(text, "grpc.port") == Some(&grpc_port.to_string()))
-        .and_then(|text| property(&text, "grpc.token").map(str::to_owned))
+        .filter_map(|entry| {
+            let text = std::fs::read_to_string(entry.path()).ok()?;
+            Some((entry.path(), text))
+        })
+        .find(|(_, text)| property(text, "grpc.port") == Some(&grpc_port.to_string()))
 }
 
 fn free_port() -> Result<u16, EmulatorError> {

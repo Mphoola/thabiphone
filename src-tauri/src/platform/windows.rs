@@ -6,15 +6,19 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use windows_sys::Win32::Foundation::CloseHandle;
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::System::Console::{AttachConsole, GetConsoleProcessList};
+use windows_sys::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, TerminateJobObject,
+};
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
 use windows_sys::Win32::System::Threading::{
     CREATE_NO_WINDOW, OpenProcess, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
     PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
-    PROCESS_SET_INFORMATION, ProcessPowerThrottling, SetProcessInformation,
+    PROCESS_SET_INFORMATION, PROCESS_SET_QUOTA, PROCESS_TERMINATE, ProcessPowerThrottling,
+    SetProcessInformation,
 };
 use windows_sys::w;
 
@@ -99,6 +103,51 @@ pub fn use_hidden_console() {
     let _ = helper.wait();
 }
 
+/// Windows' name for it is a job. Letting go of it ends nothing, so an engine
+/// that outlives a crash can still be shut down properly.
+pub struct Family(HANDLE);
+
+// SAFETY: a handle belongs to the whole process and not to a thread.
+unsafe impl Send for Family {}
+unsafe impl Sync for Family {}
+
+impl Family {
+    /// Must come right after the process has started.
+    pub fn of(process: u32) -> Self {
+        // SAFETY: a job without a name and with the usual rights.
+        let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+        // SAFETY: the handles are checked by the calls, which fail for null.
+        let joined = unsafe {
+            let member = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, process);
+            let joined = AssignProcessToJobObject(job, member);
+            if !member.is_null() {
+                CloseHandle(member);
+            }
+            joined
+        };
+        if joined == 0 {
+            let error = std::io::Error::last_os_error();
+            tracing::warn!(%error, process, "the process has no job");
+        }
+        Self(job)
+    }
+
+    pub fn end(&self) {
+        // SAFETY: the handle stays open as long as `self`.
+        if unsafe { TerminateJobObject(self.0, 1) } == 0 {
+            let error = std::io::Error::last_os_error();
+            tracing::warn!(%error, "the processes of a job did not end");
+        }
+    }
+}
+
+impl Drop for Family {
+    fn drop(&mut self) {
+        // SAFETY: it is not used again.
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
 /// Windows calls this efficiency mode. Without it, Windows decides by itself.
 pub fn use_economical_cores(process: u32, on: bool) -> std::io::Result<()> {
     let speed = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
@@ -178,6 +227,21 @@ mod tests {
     fn the_hypervisor_question_has_an_answer() {
         println!("hypervisor: {:?}", hypervisor_available());
         assert!(hypervisor_available().is_some());
+    }
+
+    #[test]
+    fn a_family_ends_together() {
+        // The first one starts another one and waits for it.
+        let mut parent = Command::new("cmd")
+            .args(["/d", "/c", "ping -n 60 127.0.0.1"])
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let family = Family::of(parent.id());
+
+        family.end();
+
+        assert_eq!(parent.wait().unwrap().code(), Some(1));
     }
 
     #[test]

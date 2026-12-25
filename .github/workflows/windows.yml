@@ -10,8 +10,8 @@ concurrency:
   group: windows
   cancel-in-progress: true
 env:
-  # The engine that the test with real Android uses, see docs/windows.md.
-  ENGINE_URL: https://github.com/lineageos-avd/android-emulator/releases/download/source-35.3.8-preview.1/sdk-repo-windows-emulator-30.zip
+  # The run of thabiphone-engine that built the engine.
+  ENGINE_RUN: 51842252302
   IMAGE_URL: https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
   IMAGE_SHA1: 5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1
 jobs:
@@ -36,7 +36,46 @@ jobs:
       - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
         if: always()
 
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Get our own engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$ENGINE_RUN" -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D package
+          ls -l package
+          cd package && sha256sum sdk-repo-windows-emulator-*.zip | grep -v -e symbols -e debug | tee ENGINE_SHA256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: engine
+          path: |
+            package/ENGINE_SHA256
+            package/sdk-repo-windows-emulator-1.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  home:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # Its key is a new one each time, so a phone made with one test installer
+      # does not go on with another.
+      - run: ls "$ANDROID_HOME/platforms" && npm run home
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: home
+          path: src-tauri/home.apk
+          if-no-files-found: error
+          retention-days: 1
+
   android:
+    needs: engine
     # Both have the hypervisor, but not the same version of Windows.
     strategy:
       fail-fast: false
@@ -55,18 +94,20 @@ jobs:
       - name: Collect adb
         shell: msys2 {0}
         run: bash scripts/adb-windows.sh adb
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine
+          path: package
       - name: Get the engine and Android
         shell: bash
         run: |
-          curl -fsSL -o engine.zip "$ENGINE_URL"
           curl -fsSL -o image.zip "$IMAGE_URL"
           echo "$IMAGE_SHA1  image.zip" | sha1sum -c
           images="$(cygpath "$LOCALAPPDATA")/Android/Sdk/system-images/android-34/default"
           mkdir -p "$images"
           "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C "$(cygpath -w "$images")" && rm image.zip
           echo "THABIPHONE_TEST_IMAGE=$(cygpath -w "$images/x86_64")" >> "$GITHUB_ENV"
-          "$SYSTEMROOT/System32/tar.exe" -tvf engine.zip | sort -k5 -n -r | head -45
-          node scripts/engine-windows.js engine.zip "$(sha256sum engine.zip | cut -d' ' -f1)" adb
+          node scripts/engine-windows.js package/sdk-repo-windows-emulator-1.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
       - name: Ask the engine about this machine
         shell: bash
         run: |
@@ -100,3 +141,66 @@ jobs:
         if: always()
         shell: pwsh
         run: Get-Process | Where-Object Name -match 'qemu|emulator|adb|netsim' | Format-Table Name, Id, WorkingSet64
+
+  installer:
+    needs: [engine, home]
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-android-tools
+      - name: Collect adb
+        shell: msys2 {0}
+        run: bash scripts/adb-windows.sh adb
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine
+          path: package
+      - uses: actions/download-artifact@v4
+        with:
+          name: home
+          path: src-tauri
+      - name: Build the installer
+        shell: bash
+        run: |
+          node scripts/engine-windows.js package/sdk-repo-windows-emulator-1.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
+          du -sh src-tauri/engine
+          npm ci
+          npm run installer:windows
+          ls -l src-tauri/target/release/bundle/nsis
+          sha256sum src-tauri/target/release/bundle/nsis/*.exe
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ThabiPhone-Windows-test
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Install it and look at its window
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA/ThabiPhone" -Filter thabiphone.exe
+          $process = Start-Process $app.FullName -PassThru
+          Start-Sleep 45
+          Get-Process | Where-Object Name -match 'thabiphone|webview|adb|qemu|emulator|cmd|conhost' | Format-Table Name, Id, MainWindowTitle, WorkingSet64
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          New-Item -ItemType Directory seen | Out-Null
+          $picture.Save("$PWD/seen/window.png")
+          Get-ChildItem "$env:LOCALAPPDATA/com.thabiphone.desktop" -Recurse -Filter *.log | ForEach-Object { Get-Content $_ -Tail 60; Copy-Item $_ seen }
+          if ($process.HasExited) { throw "ThabiPhone ended by itself: $($process.ExitCode)" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: window
+          path: seen
+          retention-days: 14
