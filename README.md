@@ -121,7 +121,7 @@ flowchart LR
 ```
 
 - **ThabiPhone** is the app you see. It starts and stops the engine, shows Android's picture and sends it your clicks and keys.
-- **The engine** is a virtual phone. It uses Apple's hypervisor, so Android's ARM code runs directly on the processor. It is an own build of the open-source Android Emulator, made from public source in [thabiphone-engine](https://github.com/Mphoola/thabiphone-engine).
+- **The engine** is a virtual phone. It uses Apple's hypervisor, so Android's ARM code runs directly on the processor. It is an own build of the open-source Android Emulator, made from public source in its own repository, **[thabiphone-engine](https://github.com/Mphoola/thabiphone-engine)**. Two changes there are for ThabiPhone: Android starts about four seconds sooner, and the space of files you delete in Android returns to the Mac.
 - **Android** is not part of ThabiPhone. It comes from Google, after you have accepted Google's licence.
 
 More in [Architecture](docs/architecture.md) and [Virtualization](docs/virtualization.md).

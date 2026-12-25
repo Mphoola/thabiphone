@@ -2,13 +2,13 @@
 
 ## ThabiPhone's own engine
 
-ThabiPhone runs Android with its own build of the Android Emulator, version 35.3.8. [`Mphoola/thabiphone-engine`](https://github.com/Mphoola/thabiphone-engine) holds the recipe, and GitHub Actions run 51557182497 (build 2) built it from Google's public source, branch `emu-36-1-release`. `hub-provenance.json` and `hub-source-manifest.xml` in the engine name every source project and patch.
+ThabiPhone runs Android with its own build of the Android Emulator, version 35.3.8. [`Mphoola/thabiphone-engine`](https://github.com/Mphoola/thabiphone-engine) holds the recipe, and GitHub Actions run 51795407216 (build 3) built it from Google's public source, branch `emu-36-1-release`. `hub-provenance.json` and `hub-source-manifest.xml` in the engine name every source project and patch.
 
 `npm run engine` checks the package against the checksums in `scripts/engine.js`, leaves out what ThabiPhone does not use and puts the rest into `src-tauri/engine`. It also signs five disk tools that the build left unsigned, because macOS ends unsigned programs at once. That folder is not in the repository. That takes it from 574 MB to 231 MB. The left-out parts are programs for 32-bit Android, build tools, extra network programs and software drawing. Without them Android 14 booted with no crash, and Bluetooth, Wi-Fi and the internet worked (one start, 23 December 2026). `netsimd` stays, because Android's Bluetooth app crashed without it.
 
 - The engine only accepts a home folder that has `platforms` and `platform-tools`, so the script creates both. Images outside that folder are named with their full path.
 - Only Android 14 and 17 have been tested with this engine, so other versions are refused when a phone is created. The rule is `TESTED_APIS` in `android_emulator/mod.rs`.
-- A saved state belongs to one build of the engine. Build 1 and 2 have the same version, so ThabiPhone also compares the build number and starts Android normally when it differs.
+- A saved state belongs to one build of the engine. Builds 1 to 3 have the same version, so ThabiPhone also compares the build number and starts Android normally when it differs.
 - An older engine can damage the disks of a newer one. Each phone has a file `engine-version` with the engine that started it last. A phone of a newer engine is refused. Older phones have no such file; then the saved state or the log tells the version. If neither does, ThabiPhone's engine leaves the phone closed.
 - Android must be drawn by the graphics chip. If the engine's log names a software renderer, ThabiPhone stops Android and says why.
 

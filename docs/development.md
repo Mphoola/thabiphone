@@ -13,7 +13,21 @@ How to build ThabiPhone from source, run its tests and find its files.
 
 ### The engine and adb
 
-Both are built from public source by GitHub Actions in [thabiphone-engine](https://github.com/Mphoola/thabiphone-engine). `scripts/engine.js` names the two runs, the files and their checksums. It never downloads anything. To download the files from GitHub you must be signed in, and GitHub deletes them 90 days after the run (in March 2027 for these two). Put them here:
+Both are built from public source by GitHub Actions in [thabiphone-engine](https://github.com/Mphoola/thabiphone-engine). `scripts/engine.js` names the two runs, the files and their checksums. It never downloads anything. GitHub gives them only to people who are signed in, and deletes them 90 days after the run (in March 2027 for these two). With GitHub's command line tool [`gh`](https://cli.github.com):
+
+```bash
+mkdir -p src-tauri/target/engine-trial/download src-tauri/target/engine-trial/adb/download
+```
+
+```bash
+gh run download 51795407216 -R Mphoola/thabiphone-engine -n engine-darwin-aarch64 -D src-tauri/target/engine-trial/download
+```
+
+```bash
+gh api repos/Mphoola/thabiphone-engine/actions/artifacts/17694014019/zip > src-tauri/target/engine-trial/adb/download/adb-darwin-aarch64.zip
+```
+
+The two files must then be here:
 
 | File | Folder |
 | --- | --- |
