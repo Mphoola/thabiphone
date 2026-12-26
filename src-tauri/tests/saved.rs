@@ -80,7 +80,19 @@ async fn android_continues_where_it_was_and_survives_a_damaged_state() {
         tokio::time::sleep(Duration::from_millis(300)).await;
     }
     println!("home after {:.1} s", pressed.elapsed().as_secs_f32());
-    assert!(!front().contains("com.android.settings"), "{}", front());
+    if front().contains("com.android.settings") {
+        // Tells whether Android is only slow, or the key never reached it.
+        emulator
+            .send(&id, vec![home(true), home(false)])
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        println!("after a second press: {}", front());
+        println!("{}", shell("dumpsys input | grep -A12 RecentQueue || true"));
+        shell("input keyevent HOME");
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        panic!("Home did nothing; after Android's own key: {}", front());
+    }
 
     // A used state never comes back, and a normal shutdown keeps new data.
     shell("settings put global thabiphone_test later");
