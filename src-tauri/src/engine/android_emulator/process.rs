@@ -620,11 +620,19 @@ async fn watch_boot(
     };
     let Report {
         accelerated,
+        hypervisor,
         memory_mb,
         ..
     } = report;
+    // The engine may not know a name for Windows' hypervisor, but it writes down
+    // that it uses it.
+    let accelerated = accelerated
+        || (cfg!(windows) && hypervisor == 0 && log::uses_windows_hypervisor(&log::read(&folder)));
     if !accelerated {
-        tracing::error!("Android runs without hardware acceleration, so it is stopped");
+        tracing::error!(
+            hypervisor,
+            "Android runs without hardware acceleration, so it is stopped"
+        );
         let _ = kill.send(()).await;
         return;
     }

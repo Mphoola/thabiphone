@@ -47,6 +47,12 @@ pub fn draws_in_software(log: &str) -> bool {
         .any(|name| SOFTWARE.iter().any(|software| name.contains(software)))
 }
 
+/// The engine writes this once it has a virtual machine from Windows.
+pub fn uses_windows_hypervisor(log: &str) -> bool {
+    log.lines()
+        .any(|line| line.trim() == "Windows Hypervisor Platform accelerator is operational")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

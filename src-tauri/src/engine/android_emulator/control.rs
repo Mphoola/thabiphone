@@ -54,6 +54,8 @@ struct VmConfiguration {
 pub struct Report {
     pub booted: bool,
     pub accelerated: bool,
+    /// What the engine called the hypervisor. 0 is unknown.
+    pub hypervisor: i32,
     /// The memory Android was really given, which can be more than requested.
     pub memory_mb: i64,
 }
@@ -64,6 +66,7 @@ impl From<EmulatorStatus> for Report {
         Self {
             booted: status.booted,
             accelerated: vm.hypervisor > 1,
+            hypervisor: vm.hypervisor,
             memory_mb: vm.memory_bytes / (1024 * 1024),
         }
     }

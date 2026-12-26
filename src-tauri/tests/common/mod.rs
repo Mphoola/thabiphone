@@ -17,7 +17,11 @@ pub fn engine() -> Sdk {
     static SEPARATE: std::sync::Once = std::sync::Once::new();
     // SAFETY: these tests run one at a time, and this comes before anything
     // that reads the environment. Other threads are still idle.
-    SEPARATE.call_once(|| unsafe { server::separate() });
+    SEPARATE.call_once(|| {
+        unsafe { server::separate() };
+        // Fails when a test has its own, which is as good.
+        let _ = tracing_subscriber::fmt().with_test_writer().try_init();
+    });
     // Release builds know only the engine of a finished app.
     let resources = std::env::var_os("THABIPHONE_TEST_RESOURCES").map(PathBuf::from);
     Places::new(resources)

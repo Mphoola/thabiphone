@@ -186,7 +186,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!(version = %app.package_info().version, "ThabiPhone started");
 
     let data_folder = app.path().app_data_dir()?;
-    let places = Places::new(app.path().resource_dir().ok());
+    // Windows' longer way of writing it is not for other programs.
+    let resources = app.path().resource_dir().ok();
+    let resources = resources.map(|folder| platform::real_path(&folder).unwrap_or(folder));
+    let places = Places::new(resources);
     let images = ImageLibrary::new(
         data_folder.join("images"),
         places.images(),
