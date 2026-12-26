@@ -21,6 +21,7 @@ use thabiphone_lib::engine::{LaunchConfig, StopMode, VirtualizationBackend};
 /// Android's clock stands still for this long, and has to catch up.
 const AWAY: Duration = Duration::from_secs(60);
 const CLOCK_LIMIT: Duration = Duration::from_secs(30);
+const SETUP_LIMIT: Duration = Duration::from_secs(60);
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "boots real Android; run with npm run test:saved"]
@@ -40,6 +41,17 @@ async fn android_continues_where_it_was_and_survives_a_damaged_state() {
     let shell = |command: &str| common::shell(&adb, &name, command);
     shell("svc power stayon true");
     shell("input keyevent WAKEUP; wm dismiss-keyguard");
+    // Android ignores Home until its own setup has ended, which can be later
+    // than the end of the boot on a slow computer.
+    let begin = Instant::now();
+    while shell("settings get secure user_setup_complete") != "1" {
+        assert!(
+            begin.elapsed() < SETUP_LIMIT,
+            "Android's setup has not ended"
+        );
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    println!("setup ended after {:.1} s", begin.elapsed().as_secs_f32());
     shell("am start -W -a android.settings.SETTINGS");
     shell("settings put global thabiphone_test saved");
     let packages = shell("pm list packages | sort");
@@ -89,6 +101,10 @@ async fn android_continues_where_it_was_and_survives_a_damaged_state() {
         tokio::time::sleep(Duration::from_secs(5)).await;
         println!("after a second press: {}", front());
         println!("{}", shell("dumpsys input | grep -A12 RecentQueue || true"));
+        println!(
+            "setup complete: {}",
+            shell("settings get secure user_setup_complete")
+        );
         shell("input keyevent HOME");
         tokio::time::sleep(Duration::from_secs(5)).await;
         panic!("Home did nothing; after Android's own key: {}", front());
