@@ -74,7 +74,12 @@ async fn android_continues_where_it_was_and_survives_a_damaged_state() {
         .send(&id, vec![home(true), home(false)])
         .await
         .unwrap();
-    tokio::time::sleep(Duration::from_secs(3)).await;
+    // Without a graphics chip Android takes longer to change the screen.
+    let pressed = Instant::now();
+    while front().contains("com.android.settings") && pressed.elapsed() < Duration::from_secs(20) {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    println!("home after {:.1} s", pressed.elapsed().as_secs_f32());
     assert!(!front().contains("com.android.settings"), "{}", front());
 
     // A used state never comes back, and a normal shutdown keeps new data.

@@ -477,6 +477,7 @@ mod tests {
             Report {
                 booted: true,
                 accelerated: true,
+                hypervisor: 4,
                 memory_mb: 2560,
             }
         );

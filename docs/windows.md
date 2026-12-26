@@ -35,7 +35,7 @@ Not part of the first version, because their code exists only for macOS: drawing
 - An app without a console makes Windows open a black window for every console program it starts. ThabiPhone takes an invisible console at its start instead.
 
 - Real Android 14 started on GitHub's Windows machines on 25 December 2026, in 93 and 131 seconds without a graphics chip. That says nothing about a real computer.
-- Some of GitHub's machines refuse the virtual machine with `WHPX: Failed to setup partition, hr=c0350005`. It depends on the processor that the run gets, and running it again helps.
+- On `windows-2022` the virtual machine is often refused with `WHPX: Failed to setup partition, hr=c0350005`, also on a processor where a small program of our own got one with the same settings. On `windows-2025` it has worked each time. The cause is not known, so older versions of Windows may have the problem too.
 - On Windows `emulator.exe` starts the real engine as a second process. ThabiPhone finds its number in the engine's own description, and ends both together.
 
 ## Going on
