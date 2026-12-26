@@ -46,13 +46,16 @@ jobs:
         run: |
           gh run download "$ENGINE_RUN" -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D package
           ls -l package
-          cd package && sha256sum sdk-repo-windows-emulator-*.zip | grep -v -e symbols -e debug | tee ENGINE_SHA256
+          cd package
+          # Each build has its own number in this name.
+          mv sdk-repo-windows-emulator-[0-9]*.zip engine.zip
+          sha256sum engine.zip | tee ENGINE_SHA256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: engine
           path: |
             package/ENGINE_SHA256
-            package/sdk-repo-windows-emulator-1.zip
+            package/engine.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -107,7 +110,7 @@ jobs:
           mkdir -p "$images"
           "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C "$(cygpath -w "$images")" && rm image.zip
           echo "THABIPHONE_TEST_IMAGE=$(cygpath -w "$images/x86_64")" >> "$GITHUB_ENV"
-          node scripts/engine-windows.js package/sdk-repo-windows-emulator-1.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
+          node scripts/engine-windows.js package/engine.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
       - name: Ask the engine about this machine
         shell: bash
         run: |
@@ -169,7 +172,7 @@ jobs:
       - name: Build the installer
         shell: bash
         run: |
-          node scripts/engine-windows.js package/sdk-repo-windows-emulator-1.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
+          node scripts/engine-windows.js package/engine.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
           du -sh src-tauri/engine
           npm ci
           npm run installer:windows
