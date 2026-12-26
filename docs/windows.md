@@ -35,7 +35,7 @@ Not part of the first version, because their code exists only for macOS: drawing
 - An app without a console makes Windows open a black window for every console program it starts. ThabiPhone takes an invisible console at its start instead.
 
 - Real Android 14 started on GitHub's Windows machines on 25 December 2026, in 93 and 131 seconds without a graphics chip. That says nothing about a real computer.
-- On `windows-2022` the virtual machine is often refused with `WHPX: Failed to setup partition, hr=c0350005`, also on a processor where a small program of our own got one with the same settings. The same kind of processor accepted it in one run and refused it in another. On `windows-2025` it has worked each time. The cause is not known, so older versions of Windows may have the problem too.
+- `windows-2022` with an AMD processor refuses the virtual machine (`WHPX: Failed to setup partition, hr=c0350005`), because the engine switches XSAVE off before Windows 11. Intel processors there and `windows-2025` accept it. Engine patch `0003-keep-xsave-on-windows-server-2022.patch` leaves XSAVE on for that version. Windows 10 still runs with XSAVE off, as in Google's own source, and is not tried yet.
 - On Windows `emulator.exe` starts the real engine as a second process. ThabiPhone finds its number in the engine's own description, and ends both together.
 
 ## Going on
@@ -46,5 +46,5 @@ Not part of the first version, because their code exists only for macOS: drawing
 
 ## Open on 26 December 2026
 
-- After a saved phone continues, Home does nothing (`tests/saved.rs`, three runs). The key does reach Android, and Android's own `input keyevent HOME` does nothing either, so ThabiPhone's input is not the cause. Idea, not proven: the test opens Settings before Android has ended its own setup, and Android ignores Home until then. The test now waits for that and prints it.
+- Solved: Home did nothing after a saved phone continued, because the test opened Settings before Android had ended its own setup. The test now waits for it.
 - Never tried: a real Windows PC, sound, a graphics chip, speed, full screen, the Play Store image, installing APKs.
