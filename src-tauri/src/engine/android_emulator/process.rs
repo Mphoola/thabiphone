@@ -253,6 +253,13 @@ impl Device {
             self.server.reach(self.console_port).await;
         }
 
+        // Android can shut down only once its services are there, which takes as
+        // long as the boot does on a slow computer.
+        let limit = if self.status() == DeviceStatus::Starting {
+            BOOT_LIMIT
+        } else {
+            STOP_LIMIT
+        };
         let request = async {
             loop {
                 match adb::shut_down(&self.adb, self.console_port).await {
@@ -269,10 +276,10 @@ impl Device {
 
         self.asked_to_end.store(true, Ordering::Relaxed);
         let result = tokio::select! {
-            result = timeout(STOP_LIMIT, request) => result.unwrap_or_else(|_| {
+            result = timeout(limit, request) => result.unwrap_or_else(|_| {
                 Err(EmulatorError::Engine(format!(
                     "Android did not react within {} seconds to the request to shut down",
-                    STOP_LIMIT.as_secs()
+                    limit.as_secs()
                 )))
             }),
             _ = status.wait_for(|status| !status.is_active()) => Ok(()),
