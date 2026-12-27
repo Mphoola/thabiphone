@@ -42,7 +42,7 @@ async fn a_new_phone_becomes_a_desktop_and_takes_files() {
 
     let buttons = shell(&program, &serial, "cmd overlay list | grep navbar");
     assert!(
-        buttons.contains("[x] com.android.internal.systemui.navbar.gestural\n"),
+        (buttons.lines()).any(|line| line == "[x] com.android.internal.systemui.navbar.gestural"),
         "{buttons}"
     );
 
