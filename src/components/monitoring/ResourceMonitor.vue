@@ -25,7 +25,7 @@ const groups = computed(() => {
       ],
     },
     {
-      title: "On your Mac",
+      title: "On this computer",
       rows: [
         ["CPU", values.computerCpu, `100% is one of ${values.computerCores} cores`],
         ["RAM", values.computerRam, "Android, the engine and this app"],

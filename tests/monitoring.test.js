@@ -81,7 +81,7 @@ test("the bar of a desktop names the same reading in the same way", async () => 
   expect(values(bar)).toEqual(["12%", "60%"]);
   expect(values(wrapper).slice(0, 2)).toEqual(values(bar));
   expect(bar.get("dl").attributes("title")).toBe(
-    "Phone: 1.2 of 2.0 GB in use. On your Mac: 2.9 GB.",
+    "Phone: 1.2 of 2.0 GB in use. On this computer: 2.9 GB.",
   );
   bar.unmount();
 });
