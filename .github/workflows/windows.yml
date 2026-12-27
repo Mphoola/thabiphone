@@ -1,141 +1,44 @@
-name: Turning
+name: Start check
 on:
   push:
     branches: [windows-probe]
-    paths-ignore: ['**.md']
-  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: turn-probe
+  group: start-check
   cancel-in-progress: true
-env:
-  # The run of thabiphone-engine that built the engine.
-  ENGINE_RUN: 51962270141
-  IMAGE_URL: https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
-  IMAGE_SHA1: 5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1
 jobs:
-  check:
-    runs-on: windows-2022
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-          cache-on-failure: true
-      - run: npm ci
-      # The left out test prepares the engine for a Mac, with tools of macOS.
-      - run: npm test -- --exclude tests/engine.test.js
-        if: always()
-      - run: npm run build
-      - run: cargo test --manifest-path src-tauri/Cargo.toml --no-fail-fast
-        if: always()
-      - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
-        if: always()
-
-  engine:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Get our own engine
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "$ENGINE_RUN" -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D package
-          ls -l package
-          cd package
-          # Each build has its own number in this name.
-          mv sdk-repo-windows-emulator-[0-9]*.zip engine.zip
-          sha256sum engine.zip | tee ENGINE_SHA256
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: engine
-          path: |
-            package/ENGINE_SHA256
-            package/engine.zip
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-
-  home:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      # Its key is a new one each time, so a phone made with one test installer
-      # does not go on with another.
-      - run: ls "$ANDROID_HOME/platforms" && npm run home
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: home
-          path: src-tauri/home.apk
-          if-no-files-found: error
-          retention-days: 1
-
-  android:
-    needs: [engine, home]
-    # Both have the hypervisor, but not the same version of Windows.
+  start:
     strategy:
       fail-fast: false
       matrix:
-        machine: [windows-2022, windows-2025]
-        copy: [1, 2, 3, 4]
-    runs-on: ${{ matrix.machine }}
-    timeout-minutes: 90
+        way: [swiftshader_indirect, 'swiftshader_indirect|-GLESDynamicVersion', angle_indirect]
+    runs-on: windows-2022
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          install: mingw-w64-ucrt-x86_64-android-tools
-      - name: Collect adb
-        shell: msys2 {0}
-        run: bash scripts/adb-windows.sh adb
-      - uses: actions/download-artifact@v4
-        with:
-          name: engine
-          path: package
-      - uses: actions/download-artifact@v4
-        with:
-          name: home
-          path: src-tauri
       - name: Get the engine and Android
         shell: bash
-        run: |
-          curl -fsSL -o image.zip "$IMAGE_URL"
-          echo "$IMAGE_SHA1  image.zip" | sha1sum -c
-          images="$(cygpath "$LOCALAPPDATA")/Android/Sdk/system-images/android-34/default"
-          mkdir -p "$images"
-          "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C "$(cygpath -w "$images")" && rm image.zip
-          echo "THABIPHONE_TEST_IMAGE=$(cygpath -w "$images/x86_64")" >> "$GITHUB_ENV"
-          node scripts/engine-windows.js package/engine.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
-      - name: Ask the engine about this machine
-        shell: bash
-        run: |
-          powershell -c "(Get-CimInstance Win32_Processor).Name"
-          src-tauri/engine/emulator/emulator.exe -accel-check || true
-          cd /tmp && "$GITHUB_WORKSPACE/src-tauri/engine/platform-tools/adb.exe" version
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-          cache-on-failure: true
-      - run: npm ci && npm run build
-        shell: bash
-      - name: Use its screen
-        if: always()
-        shell: bash
         env:
-          THABIPHONE_GPU: swiftshader_indirect
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test screen -- --ignored --nocapture --test-threads=1
-      - name: Show what still runs
-        if: always()
-        shell: pwsh
-        run: Get-Process | Where-Object Name -match 'qemu|emulator|adb|netsim' | Format-Table Name, Id, WorkingSet64
-
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51962270141 -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D package
+          curl -fsSL -o image.zip https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
+          echo "5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1  image.zip" | sha1sum -c
+          mkdir -p engine images
+          "$SYSTEMROOT/System32/tar.exe" -xf package/sdk-repo-windows-emulator-[0-9]*.zip -C engine
+          "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C images
+          mkdir -p engine/platforms engine/platform-tools
+          ls engine engine/emulator/lib64 engine/emulator/lib64/gles_angle images
+      # As a person runs it: the text goes to PowerShell 5, not the file.
+      - name: Check
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((Get-Content -Raw scripts/start-check.ps1))) -Engine "$PWD\engine" -Image "$PWD\images\x86_64" -Ways "${{ matrix.way }}" -Limit 300 -Out "$PWD\out"
+          Get-ChildItem out | Format-Table Name, Length
+          Get-Content out\*-engine.txt | Select-String -NotMatch '^\s*$' | Select-Object -First 90
+          "==== end of the engine"; Get-Content out\*-engine.txt -Tail 40
+          "==== errors"; Get-Content out\*-errors.txt -Tail 30
+          "==== android"; Get-Content out\*-android.txt -ErrorAction SilentlyContinue | Select-String 'RenderEngine|SurfaceFlinger|EGL|GLES|FATAL|crash|signal|died' | Select-Object -First 80
