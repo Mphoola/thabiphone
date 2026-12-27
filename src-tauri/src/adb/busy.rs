@@ -7,6 +7,10 @@ use crate::errors::EmulatorError;
 /// shows in the network, so that is counted twice.
 const LOCKS: &str = "dumpsys power | grep -m 1 '^Wake Locks: size='";
 const NETWORK: &str = "grep -E '^ *(eth|wlan)0:' /proc/net/dev; echo";
+/// A window that keeps the screen on, such as a video, makes Android hold one of
+/// these. The setting that lets a phone never turn its screen off does not.
+const SCREEN: &str =
+    "dumpsys power | grep -E '^ +(FULL|SCREEN_BRIGHT|SCREEN_DIM)_WAKE_LOCK '; true";
 /// Chats and mail keep in touch with much less than this in a second.
 const DOWNLOAD: u64 = 33_000;
 /// Tells the computer which parts of the disk nobody uses any more.
@@ -22,6 +26,12 @@ impl Adb {
         }
         let work = format!("{LOCKS}; {NETWORK}; sleep {seconds}; {NETWORK}");
         Ok(works(&self.shell(&work).await?, seconds).unwrap_or(true))
+    }
+
+    /// Whether an app wants the screen to stay on now, as for a video. Music
+    /// alone does not.
+    pub async fn keeps_screen_on(&self) -> Result<bool, EmulatorError> {
+        Ok(holds_screen(&self.shell(SCREEN).await?))
     }
 
     /// Gives the space of deleted files back to the computer. Android goes on
@@ -44,6 +54,13 @@ impl Adb {
             )),
         }
     }
+}
+
+/// Android writes `DISABLED` behind a lock that it does not follow.
+fn holds_screen(locks: &str) -> bool {
+    locks
+        .lines()
+        .any(|lock| !lock.is_empty() && !lock.contains(" DISABLED"))
 }
 
 fn works(text: &str, seconds: u32) -> Option<bool> {
@@ -88,6 +105,29 @@ mod tests {
         assert_eq!(works(&report(0, 90_000, 20_000), 3), Some(true));
         assert_eq!(works(&report(0, 30_000, 10_000), 1), Some(true));
         assert_eq!(works("something else", 3), None);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_video_keeps_the_screen_on_and_music_does_not() {
+        const VIDEO: &str = "  SCREEN_BRIGHT_WAKE_LOCK        'WindowManager/displayId:0' ON_AFTER_RELEASE ACQ=-1m2s3ms (uid=1000 pid=512 ws=WorkSource{10131})";
+        const MUSIC: &str =
+            "  PARTIAL_WAKE_LOCK              'AudioMix' ACQ=-5s (uid=1041 ws=WorkSource{10131})";
+
+        for (locks, wanted) in [
+            (format!("{MUSIC}\n{VIDEO}"), true),
+            (MUSIC.into(), false),
+            (VIDEO.replace(" ACQ", " DISABLED ACQ"), false),
+            (String::new(), false),
+        ] {
+            let folder = tempfile::tempdir().unwrap();
+            // Android's shell and its programs are replaced by this computer's.
+            let body = format!(
+                "dumpsys() {{ cat <<'END'\nWake Locks: size=2\n{locks}\n\nmHoldingDisplaySuspendBlocker=true\nEND\n}}\neval \"$4\""
+            );
+            let adb = super::super::script::adb(folder.path(), &body);
+            assert_eq!(adb.keeps_screen_on().await.unwrap(), wanted, "{locks}");
+        }
     }
 
     #[cfg(unix)]

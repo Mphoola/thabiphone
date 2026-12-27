@@ -240,6 +240,11 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         handle.state::<AppState>().follow_attention().await;
     });
 
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        handle.state::<AppState>().follow_watching().await;
+    });
+
     #[cfg(unix)]
     {
         let handle = app.handle().clone();
