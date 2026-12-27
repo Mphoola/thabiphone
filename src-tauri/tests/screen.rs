@@ -110,7 +110,17 @@ impl Phone {
                 println!("{name} after {:.1} s", begin.elapsed().as_secs_f32());
                 break;
             }
-            assert!(begin.elapsed() < LIMIT, "Android did not turn: {said}");
+            if begin.elapsed() > LIMIT {
+                let state = "date; dumpsys window displays | grep -iE 'mCurrentAppOrientation|mRotation=|mLastOrientation|mUserRotation|mDeferred|Fixed|mWaiting|mCurrentFocus|mFocusedApp|proposed|mSupportAuto|WindowOrientationListener|mEnabled|mCurrentRotation|OrientationSource|mLastOrientationSource|frozen'; dumpsys window policy | grep -iE 'orient|rotat|awake|screenOn'; dumpsys sensorservice | grep -A14 -iE 'goldfish 3-axis Accelerometer:|Device Orientation|active connections|Recent Sensor events' | head -90; dumpsys window | grep -iE 'mDisplayFrozen|transition|mAnimat' | head; settings get system accelerometer_rotation";
+                println!("STATE1 {}", self.shell(state));
+                tokio::time::sleep(Duration::from_secs(40)).await;
+                println!("STATE2 {}", self.shell(state));
+                println!("LOG {}", self.shell("logcat -d -t 400 | grep -iE 'orient|rotat|transition|sensor|WindowManager' | tail -60"));
+                self.shell("am start -W -a android.settings.SETTINGS");
+                tokio::time::sleep(Duration::from_secs(10)).await;
+                println!("STATE3 after another start {}", self.shell(state));
+                panic!("Android did not turn: {said}");
+            }
             tokio::time::sleep(Duration::from_millis(300)).await;
         }
         // Until the picture has turned as well.

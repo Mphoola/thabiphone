@@ -1,13 +1,13 @@
-name: Windows
+name: Turning
 on:
   push:
-    branches: [main, windows]
+    branches: [windows-probe]
     paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: windows
+  group: turn-probe
   cancel-in-progress: true
 env:
   # The run of thabiphone-engine that built the engine.
@@ -84,6 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2022, windows-2025]
+        copy: [1, 2, 3, 4]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 90
     steps:
@@ -127,98 +128,14 @@ jobs:
           cache-on-failure: true
       - run: npm ci && npm run build
         shell: bash
-      - name: Start real Android
-        shell: bash
-        env:
-          # This machine has no graphics chip.
-          THABIPHONE_GPU: swiftshader_indirect
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture --test-threads=1
       - name: Use its screen
         if: always()
         shell: bash
         env:
           THABIPHONE_GPU: swiftshader_indirect
         run: cargo test --manifest-path src-tauri/Cargo.toml --test screen -- --ignored --nocapture --test-threads=1
-      - name: Save it and go on
-        if: always()
-        shell: bash
-        env:
-          THABIPHONE_GPU: swiftshader_indirect
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test saved -- --ignored --nocapture
-      - name: Make it a desktop and copy a file
-        if: always()
-        shell: bash
-        env:
-          THABIPHONE_GPU: swiftshader_indirect
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test desktop -- --ignored --nocapture
       - name: Show what still runs
         if: always()
         shell: pwsh
         run: Get-Process | Where-Object Name -match 'qemu|emulator|adb|netsim' | Format-Table Name, Id, WorkingSet64
 
-  installer:
-    needs: [engine, home]
-    runs-on: windows-2022
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          install: mingw-w64-ucrt-x86_64-android-tools
-      - name: Collect adb
-        shell: msys2 {0}
-        run: bash scripts/adb-windows.sh adb
-      - uses: actions/download-artifact@v4
-        with:
-          name: engine
-          path: package
-      - uses: actions/download-artifact@v4
-        with:
-          name: home
-          path: src-tauri
-      - name: Build the installer
-        shell: bash
-        run: |
-          node scripts/engine-windows.js package/engine.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
-          du -sh src-tauri/engine
-          npm ci
-          npm run installer:windows
-          ls -l src-tauri/target/release/bundle/nsis
-          sha256sum src-tauri/target/release/bundle/nsis/*.exe
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ThabiPhone-Windows-test
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 90
-      - name: Install it and look at its window
-        shell: pwsh
-        run: |
-          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe
-          Start-Process $setup.FullName -ArgumentList '/S' -Wait
-          $app = Get-ChildItem "$env:LOCALAPPDATA/ThabiPhone" -Filter thabiphone.exe
-          $process = Start-Process $app.FullName -PassThru
-          Start-Sleep 45
-          Get-Process | Where-Object Name -match 'thabiphone|webview|adb|qemu|emulator|cmd|conhost' | Format-Table Name, Id, MainWindowTitle, WorkingSet64
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
-          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          New-Item -ItemType Directory seen | Out-Null
-          $picture.Save("$PWD/seen/window.png")
-          # A small copy for the log, where it can be read without a download.
-          $small = New-Object System.Drawing.Bitmap $picture, 1024, 768
-          $small.Save("$PWD/seen/small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
-          "PICTURE " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/seen/small.jpg"))
-          Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "thabiphone*.log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 60; Copy-Item $_ seen }
-          if ($process.HasExited) { throw "ThabiPhone ended by itself: $($process.ExitCode)" }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: window
-          path: seen
-          retention-days: 14
