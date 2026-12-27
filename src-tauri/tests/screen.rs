@@ -86,7 +86,18 @@ impl Phone {
 
     /// What Android itself says is on the screen, as XML.
     fn layout(&self) -> String {
-        self.shell("uiautomator dump /sdcard/screen.xml >/dev/null; cat /sdcard/screen.xml")
+        for _ in 0..10 {
+            let layout = self
+                .shell("uiautomator dump /sdcard/screen.xml >/dev/null; cat /sdcard/screen.xml");
+            if !layout.contains("isn't responding") || !layout.contains("text=\"Wait\"") {
+                return layout;
+            }
+            // Android says this on a computer that is too slow for it.
+            println!("an app is not responding, so it gets more time");
+            let (x, y) = centre(&layout, "Wait");
+            self.shell(&format!("input tap {x} {y}; sleep 3"));
+        }
+        panic!("an app does not respond at all");
     }
 
     async fn wait_for_text(&self, text: &str) -> String {
@@ -110,17 +121,7 @@ impl Phone {
                 println!("{name} after {:.1} s", begin.elapsed().as_secs_f32());
                 break;
             }
-            if begin.elapsed() > LIMIT {
-                let state = "date; dumpsys window displays | grep -iE 'mCurrentAppOrientation|mRotation=|mLastOrientation|mUserRotation|mDeferred|Fixed|mWaiting|mCurrentFocus|mFocusedApp|proposed|mSupportAuto|WindowOrientationListener|mEnabled|mCurrentRotation|OrientationSource|mLastOrientationSource|frozen'; dumpsys window policy | grep -iE 'orient|rotat|awake|screenOn'; dumpsys sensorservice | grep -A14 -iE 'goldfish 3-axis Accelerometer:|Device Orientation|active connections|Recent Sensor events' | head -90; dumpsys window | grep -iE 'mDisplayFrozen|transition|mAnimat' | head; settings get system accelerometer_rotation";
-                println!("STATE1 {}", self.shell(state));
-                tokio::time::sleep(Duration::from_secs(40)).await;
-                println!("STATE2 {}", self.shell(state));
-                println!("LOG {}", self.shell("logcat -d -t 400 | grep -iE 'orient|rotat|transition|sensor|WindowManager' | tail -60"));
-                self.shell("am start -W -a android.settings.SETTINGS");
-                tokio::time::sleep(Duration::from_secs(10)).await;
-                println!("STATE3 after another start {}", self.shell(state));
-                panic!("Android did not turn: {said}");
-            }
+            assert!(begin.elapsed() < LIMIT, "Android did not turn: {said}");
             tokio::time::sleep(Duration::from_millis(300)).await;
         }
         // Until the picture has turned as well.
@@ -324,6 +325,7 @@ async fn start(frame_rate: u8, folder: &std::path::Path) -> Phone {
     };
     phone.shell("svc power stayon true");
     phone.shell("input keyevent WAKEUP; wm dismiss-keyguard");
+    common::wait_for_setup(&phone.adb, &phone.serial).await;
     phone
 }
 
