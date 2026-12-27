@@ -21,6 +21,14 @@ settings delete global force_resizable_activities";
 const SIGNS_OFF: &str =
     "settings put secure icon_blacklist rotate,headset,clock,wifi,mobile,airplane,battery";
 const SIGNS_ON: &str = "settings delete secure icon_blacklist";
+/// The dock has Android's three buttons, so a phone that shows its own takes
+/// gestures instead, and the strip below the apps goes.
+const BUTTONS_OFF: &str = "cmd overlay list | grep -q '\\[x\\] com.android.internal.systemui.navbar.gestural$' || \
+{ settings put global thabiphone_buttons 1; \
+cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural; }";
+const BUTTONS_ON: &str = "[ \"$(settings get global thabiphone_buttons)\" != 1 ] || \
+{ settings delete global thabiphone_buttons; \
+cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; }";
 /// As long as the first start may take. A slow computer needs two minutes.
 const BOOT_LIMIT: Duration = Duration::from_secs(300);
 /// Different after every start of Android.
@@ -59,6 +67,7 @@ impl Adb {
         self.shell(&format!(
             "{WINDOWS_ON}
 {SIGNS_OFF}
+{BUTTONS_OFF}
 {PICTURES_ON}
 cmd window set-ignore-orientation-request true
 cmd package set-home-activity {HOME}/.Desktop"
@@ -83,6 +92,7 @@ cmd package set-home-activity {HOME}/.Desktop"
         self.shell(&format!(
             "{WINDOWS_OFF}
 {SIGNS_ON}
+{BUTTONS_ON}
 cmd window set-ignore-orientation-request reset
 wm size reset
 pm uninstall {HOME} || true"

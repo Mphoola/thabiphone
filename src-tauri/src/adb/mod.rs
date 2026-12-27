@@ -29,6 +29,8 @@ use crate::resources::AndroidMemory;
 
 /// A paused or frozen Android would otherwise never answer.
 const LIMIT: Duration = Duration::from_secs(30);
+/// Seconds that Android's clock may be wrong. Android corrects less by itself.
+const CLOCK_ERROR: u32 = 5;
 const DARKEN: &str = "cmd lock_settings get-disabled; input keyevent KEYCODE_SLEEP; sleep 0.6";
 
 /// One device, by the exact name that adb has for it. No command can reach
@@ -88,6 +90,16 @@ impl Adb {
         self.shell("input keyevent KEYCODE_WAKEUP").await.map(drop)
     }
 
+    /// Gives Android the time of this computer when its own stood still. Android
+    /// asks the network for it, but not at once. A person who has turned the
+    /// automatic time off keeps theirs.
+    pub async fn set_clock(&self) -> Result<(), EmulatorError> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+        self.shell(&clock_command(now)).await.map(drop)
+    }
+
     /// Whether an app plays sound now, also while it is muted.
     pub async fn is_playing(&self) -> Result<bool, EmulatorError> {
         let players = self.shell("dumpsys audio").await?;
@@ -114,6 +126,15 @@ impl Adb {
         command.args(["-s", &self.serial]).kill_on_drop(true);
         command
     }
+}
+
+fn clock_command(now: Duration) -> String {
+    let (seconds, milliseconds) = (now.as_secs(), now.as_millis());
+    format!(
+        "off=$(( {seconds} - $(date +%s) )); \
+         if [ ${{off#-}} -gt {CLOCK_ERROR} ] && [ \"$(settings get global auto_time)\" = 1 ]; \
+         then cmd alarm set-time {milliseconds}; fi"
+    )
 }
 
 async fn finish(command: &mut Command) -> Result<Output, EmulatorError> {
@@ -167,5 +188,26 @@ mod tests {
         let error = adb.shell("id").await.unwrap_err();
         assert_eq!(error.code(), "adb");
         assert!(error.to_string().contains("device offline"), "{error}");
+    }
+
+    #[test]
+    fn only_a_wrong_clock_is_set_and_only_when_android_keeps_the_time() {
+        let said = |seconds, automatic| {
+            let android = format!(
+                "date() {{ echo {seconds}; }}; settings() {{ echo {automatic}; }}; \
+                 cmd() {{ echo \"$@\"; }}; "
+            );
+            let command = clock_command(Duration::from_millis(1_000_500));
+            let output = std::process::Command::new("sh")
+                .args(["-c", &(android + &command)])
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8(output.stdout).unwrap()
+        };
+        assert_eq!(said(935, 1), "alarm set-time 1000500\n");
+        assert_eq!(said(1065, 1), "alarm set-time 1000500\n");
+        assert_eq!(said(996, 1), "");
+        assert_eq!(said(935, 0), "");
     }
 }

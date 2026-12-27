@@ -18,9 +18,9 @@ use thabiphone_lib::engine::android_emulator::AndroidEmulator;
 use thabiphone_lib::engine::input::Input;
 use thabiphone_lib::engine::{LaunchConfig, StopMode, VirtualizationBackend};
 
-/// Android's clock stands still for this long, and has to catch up.
+/// Android's clock stands still for this long, and ThabiPhone corrects it.
 const AWAY: Duration = Duration::from_secs(60);
-const CLOCK_LIMIT: Duration = Duration::from_secs(30);
+const CLOCK_LIMIT: Duration = Duration::from_secs(5);
 const SETUP_LIMIT: Duration = Duration::from_secs(60);
 
 #[tokio::test(flavor = "multi_thread")]

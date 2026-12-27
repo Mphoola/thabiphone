@@ -14,6 +14,8 @@ The newest version is at the top.
 ### Changed
 
 - A phone that is still starting gets as long as a start may take to shut down. On a slow computer it was given up after a minute.
+- A new desktop of an Android with buttons at its lower edge no longer shows them. The dock has the same ones, and the white strip around them is gone.
+- Android's clock is right at once after a saved phone goes on or wakes from a pause. It could stay behind by as long as the phone was away.
 
 ## 0.1.9 (25 December 2026)
 

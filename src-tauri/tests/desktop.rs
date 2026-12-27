@@ -40,6 +40,12 @@ async fn a_new_phone_becomes_a_desktop_and_takes_files() {
     );
     assert!(front.contains("com.thabiphone.home/.Desktop"), "{front}");
 
+    let buttons = shell(&program, &serial, "cmd overlay list | grep navbar");
+    assert!(
+        buttons.contains("[x] com.android.internal.systemui.navbar.gestural\n"),
+        "{buttons}"
+    );
+
     // Has every byte, also those that end a line or a file on Windows.
     let content: Vec<u8> = (0..3_000_001_u32).map(|at| (at * 7 / 3) as u8).collect();
     let file = folder.path().join("every byte.bin");
@@ -52,6 +58,12 @@ async fn a_new_phone_becomes_a_desktop_and_takes_files() {
         .unwrap();
     assert!(copy.stdout == content, "the file has changed on its way");
 
+    adb.undo_desktop().await.unwrap();
+    let buttons = shell(&program, &serial, "cmd overlay list | grep navbar");
+    assert!(
+        buttons.contains("[x] com.android.internal.systemui.navbar.threebutton"),
+        "{buttons}"
+    );
     emulator
         .stop(&config.device_id, StopMode::Graceful)
         .await

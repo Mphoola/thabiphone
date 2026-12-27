@@ -199,7 +199,11 @@ impl Device {
     pub async fn resume(&self) -> Result<(), EmulatorError> {
         self.status().transition(DeviceStatus::Running)?;
         self.control().await?.set_state(RunState::Running).await?;
-        change(&self.status, DeviceStatus::Running)
+        change(&self.status, DeviceStatus::Running)?;
+        // Nobody has to wait for it.
+        let android = self.adb()?;
+        tokio::spawn(async move { correct_clock(&android).await });
+        Ok(())
     }
 
     pub async fn stop(&self, mode: StopMode) -> Result<(), EmulatorError> {
@@ -587,6 +591,13 @@ impl Watcher {
     }
 }
 
+/// It stood still with Android.
+async fn correct_clock(android: &Adb) {
+    if let Err(error) = android.set_clock().await {
+        tracing::warn!(%error, "Android's clock may be behind");
+    }
+}
+
 /// Turns `Starting` into `Running` once Android reports that it has booted.
 async fn watch_boot(
     status: watch::Sender<DeviceStatus>,
@@ -658,6 +669,7 @@ async fn watch_boot(
         if let Err(error) = android.light_up().await {
             tracing::warn!(%error, "the screen was not turned on");
         }
+        correct_clock(&android).await;
     }
     if change(&status, DeviceStatus::Running).is_ok() {
         let seconds = run.launched.elapsed().unwrap_or_default().as_secs_f32();
