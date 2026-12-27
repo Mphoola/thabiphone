@@ -78,7 +78,7 @@ jobs:
           retention-days: 1
 
   android:
-    needs: engine
+    needs: [engine, home]
     # Both have the hypervisor, but not the same version of Windows.
     strategy:
       fail-fast: false
@@ -101,6 +101,10 @@ jobs:
         with:
           name: engine
           path: package
+      - uses: actions/download-artifact@v4
+        with:
+          name: home
+          path: src-tauri
       - name: Get the engine and Android
         shell: bash
         run: |
@@ -141,6 +145,12 @@ jobs:
         env:
           THABIPHONE_GPU: swiftshader_indirect
         run: cargo test --manifest-path src-tauri/Cargo.toml --test saved -- --ignored --nocapture
+      - name: Make it a desktop and copy a file
+        if: always()
+        shell: bash
+        env:
+          THABIPHONE_GPU: swiftshader_indirect
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test desktop -- --ignored --nocapture
       - name: Show what still runs
         if: always()
         shell: pwsh

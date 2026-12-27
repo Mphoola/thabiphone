@@ -3,12 +3,19 @@
 use std::path::Path;
 use std::process::{Output, Stdio};
 
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use super::{Adb, answer};
 use crate::errors::EmulatorError;
 
-pub(super) const PIECE: usize = 256 * 1024;
+/// Whole groups of three bytes, so that base64 puts no end between two pieces.
+pub(super) const PIECE: usize = 255 * 1024;
+/// On Windows, `adb shell` reads its input as text: it drops bytes that look
+/// like the end of a line, and stops at one that looks like the end of a file.
+/// So files travel as base64 there.
+const AS_TEXT: bool = cfg!(windows);
 const DOWNLOADS: &str = "/storage/emulated/0/Download";
 const APP_DATA: &str = "/storage/emulated/0/Android/obb";
 /// Android allows 255 bytes. A number may be added.
@@ -27,7 +34,7 @@ impl Adb {
         let mut source = tokio::fs::File::open(file).await.map_err(reading())?;
         let mut child = self
             .command()
-            .args(["shell", "-T", command])
+            .args(["shell", "-T", &reader(command, AS_TEXT)])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -35,15 +42,23 @@ impl Adb {
             .map_err(EmulatorError::io("Starting adb"))?;
         let mut target = child.stdin.take().expect("stdin is piped");
 
-        let mut piece = vec![0; PIECE];
+        let mut piece = Vec::with_capacity(PIECE);
         loop {
-            let length = source.read(&mut piece).await.map_err(reading())?;
+            piece.clear();
+            let mut next = (&mut source).take(PIECE as u64);
+            let length = next.read_to_end(&mut piece).await.map_err(reading())?;
             if length == 0 {
                 break;
             }
+            let sent = if AS_TEXT {
+                let text = BASE64_STANDARD.encode(&piece);
+                target.write_all(text.as_bytes()).await
+            } else {
+                target.write_all(&piece).await
+            };
             // Android can refuse before it has everything. Its answer says
             // why, which the broken connection does not.
-            if let Err(error) = target.write_all(&piece[..length]).await {
+            if let Err(error) = sent {
                 tracing::debug!(%error, "Android stopped reading the file");
                 break;
             }
@@ -146,6 +161,15 @@ impl Adb {
     }
 }
 
+/// The command as Android gets it, with its input as it was.
+fn reader(command: &str, as_text: bool) -> String {
+    if as_text {
+        format!("base64 -d | {{ {command}; }}")
+    } else {
+        command.to_owned()
+    }
+}
+
 /// Android's shared storage does not take these signs.
 pub(super) fn safe_name(name: &str) -> String {
     let name: String = name
@@ -218,6 +242,27 @@ mod tests {
             "{long}"
         );
         assert!(safe_name(&"x".repeat(300)).len() <= LONGEST_NAME);
+    }
+
+    #[test]
+    fn text_becomes_the_file_again() {
+        use std::io::Write;
+        let content: Vec<u8> = (0..PIECE * 2 + 10).map(|at| at as u8).collect();
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", &reader("set -C; cat", true)])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut target = child.stdin.take().unwrap();
+        let text: String = (content.chunks(PIECE))
+            .map(|piece| BASE64_STANDARD.encode(piece))
+            .collect();
+        let writer = std::thread::spawn(move || target.write_all(text.as_bytes()).unwrap());
+        let output = child.wait_with_output().unwrap();
+        writer.join().unwrap();
+        assert!(output.status.success());
+        assert!(output.stdout == content, "the file has changed");
     }
 
     /// Runs the commands on this computer, with the phone's folder in `folder`.
