@@ -32,6 +32,7 @@ Not part of the first version, because their code exists only for macOS: drawing
 - The Windows parts of the engine's recipe come from [lineageos-avd/android-emulator](https://github.com/lineageos-avd/android-emulator). Our own build of it has been used since 26 December 2026.
 - The random seed at the start is made for ARM only. Giving disk space back is not proven on Windows.
 - adb comes from MSYS2, built from source there. On Windows adb always uses `%USERPROFILE%\.android` for its own key, so ThabiPhone gives it a second key for its phones.
+- `adb shell` reads its input as text on Windows, so files would arrive damaged. ThabiPhone sends them as base64 there (`adb/transfer.rs`).
 - An app without a console makes Windows open a black window for every console program it starts. ThabiPhone takes an invisible console at its start instead.
 
 - Real Android 14 started on GitHub's Windows machines on 25 December 2026, in 93 and 131 seconds without a graphics chip. That says nothing about a real computer.
@@ -44,7 +45,7 @@ Not part of the first version, because their code exists only for macOS: drawing
 2. Fix the first task that is red. This finds most mistakes without waiting for GitHub: `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --target x86_64-pc-windows-gnu -- -D warnings`.
 3. Commit, push to a branch of its own or `windows`, and wait for the next run.
 
-## Open on 26 December 2026
+## Open on 27 December 2026
 
 - Solved: Home did nothing after a saved phone continued, because the test opened Settings before Android had ended its own setup. The test now waits for it.
-- Never tried: a real Windows PC, sound, a graphics chip, speed, full screen, the Play Store image, installing APKs.
+- Never tried: a real Windows PC, sound, a graphics chip, speed, full screen, the Play Store image, installing APKs other than ThabiPhone's own home app.

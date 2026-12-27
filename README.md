@@ -13,7 +13,7 @@
 > [!NOTE]
 > ThabiPhone is young, and made by one person.
 > - **macOS** is the main version. It is built, tested and used every day on a MacBook Air M2 with 8 GB of memory.
-> - **Windows** is an early test version. Real Android starts, takes input, saves and continues on GitHub's Windows machines, but nobody has tried it on an ordinary Windows 10 or 11 computer yet.
+> - **Windows** is an early test version. Real Android starts, shows its desktop, takes input and files, saves and continues on GitHub's Windows machines, but nobody has tried it on an ordinary Windows 10 or 11 computer yet.
 
 | | macOS | Windows |
 | --- | --- | --- |
@@ -58,7 +58,27 @@
 
 </details>
 
-<!-- WINDOWS PICTURES -->
+### On Windows
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/windows/two-windows.webp" alt="ThabiPhone on Windows: Android's settings and clock in two windows, in front of the drawn lake, with the dock below" width="100%"><br><b>Apps in windows</b></td>
+    <td width="50%"><img src="docs/images/windows/all-apps.webp" alt="A panel with a search field and the icons of all Android apps" width="100%"><br><b>All apps</b>, with search</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/windows/recent-apps.webp" alt="Clock and Settings as two cards with a Close all button below" width="100%"><br><b>Recent apps</b>, with "Close all"</td>
+    <td width="50%"><img src="docs/images/windows/devices.webp" alt="The Devices page with a running phone and what it uses" width="100%"><br><b>Devices</b>, and what they use</td>
+  </tr>
+</table>
+
+These were taken on one of GitHub's machines with Windows Server 2025, with an Android without Google's apps. That machine has no graphics chip.
+
+<details>
+<summary>The first start on Windows</summary>
+
+<img src="docs/images/windows/first-start.webp" alt="The first screen: Android 14 can be downloaded with or without the Play Store" width="45%">
+
+</details>
 
 ## Features
 
