@@ -2,6 +2,16 @@
 
 The newest version is at the top.
 
+## 0.1.13 (27 December 2026)
+
+### Changed
+
+- **Windows: one restart instead of two.** If virtualization is switched off in the computer's BIOS or UEFI settings, ThabiPhone prepares Windows first and then restarts into these settings.
+
+### Fixed
+
+- "Android starts" could stay on the screen forever. ThabiPhone now says when a start takes longer than usual, and ends it after 10 minutes with the reason. The engine's log of the start before is kept.
+
 ## 0.1.12 (27 December 2026)
 
 ### Fixed

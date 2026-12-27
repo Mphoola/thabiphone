@@ -24,7 +24,7 @@
         ${EndIf}
       ${EndIf}
     ${ElseIf} $0 = 12
-      MessageBox MB_OK|MB_ICONINFORMATION "ThabiPhone is installed, but virtualization is switched off in this computer's BIOS or UEFI settings. ThabiPhone shows what to do when you open it."
+      MessageBox MB_OK|MB_ICONINFORMATION "ThabiPhone is installed, but virtualization is switched off in this computer's BIOS or UEFI settings. Open ThabiPhone next: it prepares Windows and restarts into these settings, so one restart is enough."
     ${EndIf}
   ${EndIf}
 !macroend

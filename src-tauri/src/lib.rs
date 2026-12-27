@@ -46,6 +46,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_platform_info,
             commands::switch_on_virtualization,
+            commands::open_firmware_settings,
             commands::restart_computer,
             commands::get_settings,
             commands::update_settings,

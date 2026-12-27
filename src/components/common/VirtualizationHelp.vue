@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 
-import { restartComputer, switchOnVirtualization } from "../../services/backend.js";
+import { openFirmwareSettings, restartComputer, switchOnVirtualization } from "../../services/backend.js";
 
 // `{ code, message }` from Rust.
 const { obstacle } = defineProps({ obstacle: { type: Object, required: true } });
@@ -30,6 +30,7 @@ const switchOn = () =>
     switched.value = await switchOnVirtualization();
     if (!switched.value) emit("retry");
   });
+const openSettings = () => attempt(openFirmwareSettings);
 const restart = () => attempt(restartComputer);
 </script>
 
@@ -61,9 +62,19 @@ const restart = () => attempt(restartComputer);
     </template>
     <template v-else>
       <p role="alert">{{ obstacle.message }}</p>
+      <p class="small">
+        ThabiPhone can prepare Windows and restart into these settings. Windows asks for your
+        permission. Save your work first, and take a photo of this name. Afterwards choose Save and
+        Exit there, often F10.
+      </p>
       <div class="buttons">
-        <button class="primary" @click="emit('retry')">Try again</button>
+        <button class="primary" @click="openSettings">Restart into the settings</button>
+        <button @click="emit('retry')">Try again</button>
       </div>
+      <p v-if="failure" class="small">
+        If the settings do not open by themselves, restart the computer and press F2, F10 or Delete
+        several times while it starts.
+      </p>
     </template>
     <p v-if="failure" class="small" role="alert">{{ failure.message }}</p>
   </div>

@@ -15,6 +15,7 @@ use windows_sys::Win32::UI::Shell::{
     SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
+use windows_sys::core::PCWSTR;
 use windows_sys::w;
 
 use super::Obstacle;
@@ -66,7 +67,33 @@ fn runs_on_a_hypervisor() -> bool {
 /// Lets Windows ask the person, switches the feature on and waits for it. Tells
 /// whether the computer has to restart. It never restarts by itself.
 pub fn switch_on() -> Result<bool> {
-    let program: Vec<u16> = (system_file("dism.exe").as_os_str().encode_wide())
+    let options =
+        w!("/Online /Enable-Feature /FeatureName:HypervisorPlatform /All /NoRestart /Quiet");
+    match run_as_administrator("dism.exe", options)? {
+        0 | ERROR_SUCCESS_REBOOT_REQUIRED => Ok(hypervisor_available() != Some(true)),
+        code => Err(Error::from_raw_os_error(code.cast_signed())),
+    }
+}
+
+/// Restarts the computer into its BIOS or UEFI settings. The feature is switched
+/// on before, so that this is the only restart. Apps with unsaved work can hold
+/// it back. An older computer cannot open the settings, which is an error.
+pub fn open_firmware_settings() -> Result<()> {
+    let steps = w!(
+        r"/c %SystemRoot%\System32\dism.exe /Online /Enable-Feature /FeatureName:HypervisorPlatform /All /NoRestart /Quiet & %SystemRoot%\System32\shutdown.exe /r /fw /t 0"
+    );
+    match run_as_administrator("cmd.exe", steps)? {
+        0 => Ok(()),
+        _ => Err(Error::other(
+            "this computer cannot open its settings by itself",
+        )),
+    }
+}
+
+/// Runs a program of Windows, after Windows has asked the person, and waits for
+/// its exit code. `options` ends with a zero.
+fn run_as_administrator(program: &str, options: PCWSTR) -> Result<u32> {
+    let program: Vec<u16> = (system_file(program).as_os_str().encode_wide())
         .chain([0])
         .collect();
     let mut call = SHELLEXECUTEINFOW {
@@ -74,9 +101,7 @@ pub fn switch_on() -> Result<bool> {
         fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC,
         lpVerb: w!("runas"),
         lpFile: program.as_ptr(),
-        lpParameters: w!(
-            "/Online /Enable-Feature /FeatureName:HypervisorPlatform /All /NoRestart /Quiet"
-        ),
+        lpParameters: options,
         nShow: SW_HIDE,
         ..Default::default()
     };
@@ -95,10 +120,7 @@ pub fn switch_on() -> Result<bool> {
     if known == 0 {
         return Err(Error::last_os_error());
     }
-    match code {
-        0 | ERROR_SUCCESS_REBOOT_REQUIRED => Ok(hypervisor_available() != Some(true)),
-        _ => Err(Error::from_raw_os_error(code.cast_signed())),
-    }
+    Ok(code)
 }
 
 /// The exit code for the installer, if it is the one who asks. `hooks.nsh`

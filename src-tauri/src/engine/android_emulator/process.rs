@@ -28,7 +28,9 @@ use crate::platform;
 /// next one for adb. The adb of other tools looks for emulators up to 5585, so
 /// it does not find ThabiPhone's.
 const CONSOLE_PORTS: std::ops::RangeInclusive<u16> = 5586..=5682;
-const BOOT_LIMIT: Duration = Duration::from_secs(300);
+/// A slow computer needs two minutes for the first start. After this, Android
+/// will not come any more, and waiting on would only hide that.
+const BOOT_LIMIT: Duration = Duration::from_secs(600);
 const END_LIMIT: Duration = Duration::from_secs(15);
 const STOP_LIMIT: Duration = Duration::from_secs(60);
 /// Continuing from a saved state is a matter of seconds, or it failed.
@@ -423,6 +425,12 @@ impl Launcher {
         avd::write(sdk, config)?;
         maker::record(&config.device_folder, &sdk.emulator_version()?)?;
         let path = config.device_folder.join(log::FILE);
+        // Explains a start that failed, when the person has started again.
+        if let Err(error) = std::fs::rename(&path, config.device_folder.join(log::PREVIOUS))
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!(%error, "the last engine log is not kept");
+        }
         let log = std::fs::File::create(&path)
             .map_err(EmulatorError::io(format!("Creating {}", path.display())))?;
         let errors = log
@@ -638,10 +646,12 @@ async fn watch_boot(
 
     let Some(report) = report else {
         tracing::error!(?limit, "Android has not finished booting");
-        // The next start boots, because the state counts as used.
-        if limit == CONTINUE_LIMIT {
-            let _ = kill.send(()).await;
+        // After a state the next start boots, because the state counts as used.
+        if limit != CONTINUE_LIMIT {
+            let minutes = limit.as_secs() / 60;
+            let _ = failure.set(format!("it was not ready after {minutes} minutes"));
         }
+        let _ = kill.send(()).await;
         return;
     };
     let Report {

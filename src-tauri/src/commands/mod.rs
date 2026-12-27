@@ -38,6 +38,12 @@ pub fn switch_on_virtualization() -> Result<bool, EmulatorError> {
     platform::virtualization::switch_on().map_err(EmulatorError::Windows)
 }
 
+/// Restarts the computer into its BIOS or UEFI settings.
+#[tauri::command(async)]
+pub fn open_firmware_settings() -> Result<(), EmulatorError> {
+    platform::virtualization::open_firmware_settings().map_err(EmulatorError::Windows)
+}
+
 #[tauri::command(async)]
 pub fn restart_computer() -> Result<(), EmulatorError> {
     platform::restart_computer().map_err(EmulatorError::Windows)

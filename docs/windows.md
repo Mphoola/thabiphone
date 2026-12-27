@@ -50,11 +50,11 @@ Android needs the feature "Windows Hypervisor Platform", which most computers ha
 | 3 | ThabiPhone has the same button, for people who said no or switched it off later | Built |
 | 4 | One message for each cause: the feature is off, a restart is missing, virtualization is off in the BIOS or UEFI settings | Built |
 | 5 | `scripts/installer-check.ps1` goes through the installer on GitHub's machine | With each change |
-| 6 | An ordinary computer with Windows 10 or 11 | Open |
+| 6 | An ordinary computer with Windows 10 or 11 | First try on 27 December 2026: installing and switching on worked, with one restart too many. Android did not appear within 15 minutes, cause open |
 
 - `platform/virtualization_windows.rs` decides and switches. The installer (`src-tauri/installer/hooks.nsh`) asks it through `thabiphone.exe --virtualization` and `--switch-on-virtualization`, so there is one place for this.
 - The installer and ThabiPhone run without an administrator's rights. Only Windows' own `dism.exe` gets them.
-- No app can change the BIOS setting. ThabiPhone says how.
+- No app can change the BIOS setting. ThabiPhone switches the feature on first and then restarts into the settings (`shutdown /r /fw`), so one restart is enough. Computers without UEFI cannot open them that way, and ThabiPhone then says which keys do.
 - If the feature is on and the computer has restarted, but the message stays, another program may have told Windows not to start its hypervisor. An administrator can undo that with `bcdedit /set hypervisorlaunchtype auto` and a restart. ThabiPhone does not change the way Windows starts by itself.
 
 ## Going on

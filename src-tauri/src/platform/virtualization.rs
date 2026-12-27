@@ -8,7 +8,7 @@ use serde::ser::{Serialize, SerializeStruct, Serializer};
 mod host;
 
 #[cfg(windows)]
-pub use host::{answer, obstacle, switch_on};
+pub use host::{answer, obstacle, open_firmware_settings, switch_on};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Obstacle {
@@ -38,7 +38,7 @@ impl Obstacle {
                 "Restart this computer once, so that Windows can start with what Android needs."
             }
             Self::FirmwareOff => {
-                "Virtualization is switched off in this computer's BIOS or UEFI settings. Restart the computer, open these settings (often with F2, F10 or Delete), and switch on Intel Virtualization Technology or SVM Mode."
+                "Virtualization is switched off in this computer's BIOS or UEFI settings. Only you can switch it on there: it is called Intel Virtualization Technology, VT-x or SVM Mode."
             }
         }
     }
@@ -61,5 +61,10 @@ pub fn obstacle() -> Option<Obstacle> {
 /// Tells whether the computer has to restart.
 #[cfg(not(windows))]
 pub fn switch_on() -> std::io::Result<bool> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+#[cfg(not(windows))]
+pub fn open_firmware_settings() -> std::io::Result<()> {
     Err(std::io::ErrorKind::Unsupported.into())
 }

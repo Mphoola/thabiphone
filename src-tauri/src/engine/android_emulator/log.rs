@@ -3,6 +3,8 @@
 use std::path::Path;
 
 pub const FILE: &str = "engine.log";
+/// Of the start before.
+pub const PREVIOUS: &str = "engine-before.log";
 
 /// The engine goes on after these, so they never explain an end.
 const HARMLESS: &[&str] = &["Failed to find ColorBuffer"];

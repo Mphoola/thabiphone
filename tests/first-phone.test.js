@@ -218,8 +218,16 @@ test("a computer that does not allow it is not offered a button that cannot help
   answers.create_first_phone = () => {
     throw { code: "virtualization_off", message: "Switched off in the BIOS." };
   };
+  answers.open_firmware_settings = () => {
+    throw { code: "windows", message: "this computer cannot open its settings by itself" };
+  };
   await open();
   expect(wrapper.text()).toContain("Switched off in the BIOS.");
   expect(button("Switch it on")).toBeUndefined();
   expect(button("Try again")).toBeTruthy();
+
+  await button("Restart into the settings").trigger("click");
+  await flushPromises();
+  expect(count("open_firmware_settings")).toBe(1);
+  expect(wrapper.text()).toContain("press F2, F10 or Delete");
 });
