@@ -2,6 +2,12 @@
 
 The newest version is at the top.
 
+## 0.1.15 (27 December 2026)
+
+### Changed
+
+- **Windows: a new build of the Android engine that keeps the processor's clock steady.** On a test machine with an Intel processor Android was ready after 72 instead of 113 seconds. On machines with an AMD processor nothing changed. The first start after this update is a full one, because a phone saved by the old engine does not fit the new one.
+
 ## 0.1.14 (27 December 2026)
 
 ### Fixed

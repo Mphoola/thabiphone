@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # The run of thabiphone-engine that built the engine.
-  ENGINE_RUN: 51962270141
+  ENGINE_RUN: 52124976670
   IMAGE_URL: https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
   IMAGE_SHA1: 5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1
 jobs:

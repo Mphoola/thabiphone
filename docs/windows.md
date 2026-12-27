@@ -37,6 +37,8 @@ Not part of the first version, because their code exists only for macOS: drawing
 
 - Real Android 14 started on GitHub's Windows machines on 25 December 2026, in 93 and 131 seconds without a graphics chip. That says nothing about a real computer.
 - `windows-2022` with an AMD processor refuses the virtual machine (`WHPX: Failed to setup partition, hr=c0350005`), because the engine switches XSAVE off before Windows 11. Intel processors there and `windows-2025` accept it. Engine patch `0003-keep-xsave-on-windows-server-2022.patch` leaves XSAVE on for that version. Windows 10 still runs with XSAVE off, as in Google's own source, and is not tried yet.
+- The engine set the processor's clock (TSC) again and again while Android ran. Android then found the processors apart ("TSC warp") and read the slow HPET instead. Engine patch `0004-keep-the-processors-clock-steady.patch` repairs that. Both engines on the same GitHub machines on 27 December 2026, with the processor drawing, two starts each: Intel Xeon 8573C 115 and 112 s before, 72 and 72 s after. AMD EPYC 9V74, two machines: 74 to 77 s before, 73 to 78 s after. Android does not use this clock on AMD at all, because it is not told there that the clock is constant. That is open.
+- DirectX instead of OpenGL (`-gpu angle_indirect`, engine patch `0005-let-angle-draw-on-windows.patch`) is not usable yet: with Microsoft's software driver the engine ended by itself after 87 s, while Android started. The cause is open, and it was never tried with a real graphics chip. ThabiPhone does not use it.
 - On Windows `emulator.exe` starts the real engine as a second process. ThabiPhone finds its number in the engine's own description, and ends both together.
 
 ## Plan: Android runs from the first installation
