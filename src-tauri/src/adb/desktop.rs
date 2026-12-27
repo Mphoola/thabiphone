@@ -21,7 +21,8 @@ settings delete global force_resizable_activities";
 const SIGNS_OFF: &str =
     "settings put secure icon_blacklist rotate,headset,clock,wifi,mobile,airplane,battery";
 const SIGNS_ON: &str = "settings delete secure icon_blacklist";
-const BOOT_LIMIT: Duration = Duration::from_secs(90);
+/// As long as the first start may take. A slow computer needs two minutes.
+const BOOT_LIMIT: Duration = Duration::from_secs(300);
 /// Different after every start of Android.
 const BOOT_ID: &str = "cat /proc/sys/kernel/random/boot_id";
 /// The home app copies the person's own wallpaper for ThabiPhone's start screen.
@@ -169,7 +170,8 @@ pm uninstall {HOME} || true"
         let output = finish(self.command().args(["exec-out", &question])).await?;
         let text = answer(output)?;
         serde_json::from_str(&text).map_err(|error| {
-            tracing::warn!(%error, "the home app's list is not readable");
+            let said: String = text.chars().take(200).collect();
+            tracing::warn!(%error, said, "the home app's list is not readable");
             EmulatorError::Adb("The desktop does not answer yet".into())
         })
     }
