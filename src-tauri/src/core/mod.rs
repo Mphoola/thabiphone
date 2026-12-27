@@ -2,6 +2,7 @@
 
 pub mod applications;
 pub mod attention;
+pub mod awake;
 pub mod desktop;
 pub mod developer;
 pub mod devices;

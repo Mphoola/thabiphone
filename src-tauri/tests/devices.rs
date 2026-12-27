@@ -1163,3 +1163,45 @@ esac
         .unwrap_err();
     assert_eq!(error.code(), "no_files_dropped");
 }
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn a_video_keeps_the_computers_screen_on_only_in_front() {
+    let (setup, id) = resting_setup().await;
+    let video = "  SCREEN_BRIGHT_WAKE_LOCK \"WindowManager/displayId:0\" ACQ=-5s";
+    let minute = Duration::from_secs(60);
+    let mut screen = None;
+
+    setup.answer(video);
+    let next = setup.state.watch(&mut screen, Duration::ZERO).await;
+    assert_eq!(next.unwrap(), Some(Duration::from_secs(45)));
+    assert!(screen.is_none(), "the person does something");
+    setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_some());
+
+    setup.answer("");
+    setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_none(), "the video has ended");
+
+    setup.answer(video);
+    setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_some());
+    setup.state.set_front(false);
+    let next = setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_none(), "another app is in front");
+    assert_eq!(next, None, "nobody asks Android meanwhile");
+
+    setup.state.set_front(true);
+    setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_some());
+    setup.engine.set(DeviceStatus::Paused);
+    setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_none(), "Android sleeps");
+
+    setup.engine.set(DeviceStatus::Running);
+    setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_some());
+    setup.state.stop_device(&id, StopMode::Save).await.unwrap();
+    setup.state.watch(&mut screen, minute).await.unwrap();
+    assert!(screen.is_none(), "Android is shut down");
+}

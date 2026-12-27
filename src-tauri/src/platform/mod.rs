@@ -2,6 +2,7 @@
 //!
 //! Anything specific to one operating system belongs in its own file here.
 
+pub mod awake;
 pub mod glass;
 pub mod notes;
 pub mod picture;

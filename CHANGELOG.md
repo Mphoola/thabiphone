@@ -2,6 +2,14 @@
 
 The newest version is at the top.
 
+## 0.1.10 (26 December 2026)
+
+### New
+
+- The Mac's screen stays on while a video plays in Android, in full screen and in the window. ThabiPhone does what video players do: the screen saver and sleep wait until the video has ended, and closing the lid works as always.
+- That holds only while ThabiPhone is in front. After another app has come to the front the Mac behaves as usual at once, and after a pause of the video within a minute. Music alone does not keep the screen on.
+- It asks Android at most every 45 seconds, and only when nobody has touched it for that long.
+
 ## 0.1.9 (25 December 2026)
 
 ### New
