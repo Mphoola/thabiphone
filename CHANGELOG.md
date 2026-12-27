@@ -2,6 +2,12 @@
 
 The newest version is at the top.
 
+## 0.1.16 (28 December 2026)
+
+### Fixed
+
+- **Windows: a saved phone no longer freezes when it continues.** An interrupt that was on its way to a processor was missing in the saved state, and this processor's timer could then stand still. In a hard test with a busy Android the old engine froze after 118 of 194 continued starts, the new one after none of 700. The first start after this update is a full one.
+
 ## 0.1.15 (27 December 2026)
 
 ### Changed

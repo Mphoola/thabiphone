@@ -3524,7 +3524,7 @@ dependencies = [
 
 [[package]]
 name = "thabiphone"
-version = "0.1.15"
+version = "0.1.16"
 dependencies = [
  "apk-info-axml",
  "apk-info-xml",
