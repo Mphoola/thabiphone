@@ -2,6 +2,17 @@
 
 The newest version is at the top.
 
+## 0.1.11 (27 December 2026)
+
+### New
+
+- **Windows: ready from the first installation.** If "Windows Hypervisor Platform" is off, the installer offers to switch it on. Windows asks for permission, and the computer restarts once. A computer that is ready is not asked anything.
+- The same button is in ThabiPhone, for everybody who said no at first.
+
+### Changed
+
+- ThabiPhone says what keeps Android from running on Windows: the feature that is off, a restart that is missing, or the BIOS setting. It named a driver before that nobody needs.
+
 ## 0.1.10 (26 December 2026)
 
 ### New

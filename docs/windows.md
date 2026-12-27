@@ -39,6 +39,24 @@ Not part of the first version, because their code exists only for macOS: drawing
 - `windows-2022` with an AMD processor refuses the virtual machine (`WHPX: Failed to setup partition, hr=c0350005`), because the engine switches XSAVE off before Windows 11. Intel processors there and `windows-2025` accept it. Engine patch `0003-keep-xsave-on-windows-server-2022.patch` leaves XSAVE on for that version. Windows 10 still runs with XSAVE off, as in Google's own source, and is not tried yet.
 - On Windows `emulator.exe` starts the real engine as a second process. ThabiPhone finds its number in the engine's own description, and ends both together.
 
+## Plan: Android runs from the first installation
+
+Android needs the feature "Windows Hypervisor Platform", which most computers have switched off. BlueStacks most likely runs there because it installs a driver of its own. ThabiPhone takes Microsoft's way: a driver would have to be signed and could stop the whole computer, and Google's ends on 31 December 2026.
+
+| | Step | State |
+| --- | --- | --- |
+| 1 | The installer looks whether Windows is ready. If it is, it asks nothing | Built |
+| 2 | If the feature is off, the installer asks once, Windows asks for the administrator's permission, and the last page offers the one restart. "No" still installs ThabiPhone | Built |
+| 3 | ThabiPhone has the same button, for people who said no or switched it off later | Built |
+| 4 | One message for each cause: the feature is off, a restart is missing, virtualization is off in the BIOS or UEFI settings | Built |
+| 5 | `scripts/installer-check.ps1` goes through the installer on GitHub's machine | With each change |
+| 6 | An ordinary computer with Windows 10 or 11 | Open |
+
+- `platform/virtualization_windows.rs` decides and switches. The installer (`src-tauri/installer/hooks.nsh`) asks it through `thabiphone.exe --virtualization` and `--switch-on-virtualization`, so there is one place for this.
+- The installer and ThabiPhone run without an administrator's rights. Only Windows' own `dism.exe` gets them.
+- No app can change the BIOS setting. ThabiPhone says how.
+- If the feature is on and the computer has restarted, but the message stays, another program may have told Windows not to start its hypervisor. An administrator can undo that with `bcdedit /set hypervisorlaunchtype auto` and a restart. ThabiPhone does not change the way Windows starts by itself.
+
 ## Going on
 
 1. Read the newest runs of both branches: `gh api "repos/Mphoola/thabiphone/actions/runs?branch=windows&per_page=3"`.

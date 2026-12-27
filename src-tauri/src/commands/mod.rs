@@ -32,6 +32,17 @@ pub fn get_platform_info() -> Result<PlatformInfo, EmulatorError> {
     PlatformInfo::detect()
 }
 
+/// Windows asks the person first. Answers whether the computer has to restart.
+#[tauri::command(async)]
+pub fn switch_on_virtualization() -> Result<bool, EmulatorError> {
+    platform::virtualization::switch_on().map_err(EmulatorError::Windows)
+}
+
+#[tauri::command(async)]
+pub fn restart_computer() -> Result<(), EmulatorError> {
+    platform::restart_computer().map_err(EmulatorError::Windows)
+}
+
 #[tauri::command(async)]
 pub fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, EmulatorError> {
     state.settings()

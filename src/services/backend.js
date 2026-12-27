@@ -21,6 +21,9 @@ async function call(command, args) {
 }
 
 export const getPlatformInfo = () => call("get_platform_info");
+// Windows asks the person. Answers whether the computer has to restart.
+export const switchOnVirtualization = () => call("switch_on_virtualization");
+export const restartComputer = () => call("restart_computer");
 export const getSettings = () => call("get_settings");
 export const updateSettings = (settings) => call("update_settings", settings);
 // `{ on, apps }`: whether Android's notifications show on this computer, and of which

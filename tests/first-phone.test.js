@@ -179,3 +179,47 @@ test("shows what is missing and tries again", async () => {
   await flushPromises();
   expect(router.currentRoute.value.path).toBe("/devices/one");
 });
+
+const button = (name) => wrapper.findAll("button").find((found) => found.text() === name);
+
+test("a missing Windows feature is switched on from here, and then only a restart is left", async () => {
+  answers.create_first_phone = () => {
+    throw { code: "windows_feature_off", message: "Android needs a part of Windows." };
+  };
+  answers.switch_on_virtualization = () => true;
+  await open();
+  expect(wrapper.text()).toContain("One step before Android can run");
+
+  await button("Switch it on").trigger("click");
+  await flushPromises();
+  expect(count("switch_on_virtualization")).toBe(1);
+  expect(count("restart_computer")).toBe(0);
+
+  await button("Restart now").trigger("click");
+  await flushPromises();
+  expect(count("restart_computer")).toBe(1);
+});
+
+test("a refused permission is told, and the button stays", async () => {
+  answers.create_first_phone = () => {
+    throw { code: "windows_feature_off", message: "Android needs a part of Windows." };
+  };
+  answers.switch_on_virtualization = () => {
+    throw { code: "windows", message: "Windows could not do it: cancelled by the user" };
+  };
+  await open();
+  await button("Switch it on").trigger("click");
+  await flushPromises();
+  expect(wrapper.text()).toContain("cancelled by the user");
+  expect(button("Switch it on")).toBeTruthy();
+});
+
+test("a computer that does not allow it is not offered a button that cannot help", async () => {
+  answers.create_first_phone = () => {
+    throw { code: "virtualization_off", message: "Switched off in the BIOS." };
+  };
+  await open();
+  expect(wrapper.text()).toContain("Switched off in the BIOS.");
+  expect(button("Switch it on")).toBeUndefined();
+  expect(button("Try again")).toBeTruthy();
+});

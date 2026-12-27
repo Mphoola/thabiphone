@@ -5,7 +5,7 @@ defineProps({ title: { type: String, required: true } });
 <template>
   <section class="empty">
     <h2>{{ title }}</h2>
-    <p><slot /></p>
+    <div class="text"><slot /></div>
   </section>
 </template>
 
@@ -24,7 +24,7 @@ h2 {
   font-size: 15px;
 }
 
-p {
+.text {
   max-width: 46ch;
   margin: 0 auto;
   color: var(--text-muted);

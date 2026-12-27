@@ -33,7 +33,11 @@ use crate::licences::Licences;
 const DATABASE_FILE: &str = "thabiphone.db";
 
 pub fn run() {
-    // SAFETY: this is the first thing ThabiPhone does.
+    #[cfg(windows)]
+    if let Some(code) = platform::virtualization::answer() {
+        std::process::exit(code);
+    }
+    // SAFETY: nothing else runs in ThabiPhone yet.
     unsafe { server::separate() };
     #[cfg(windows)]
     platform::use_hidden_console();
@@ -41,6 +45,8 @@ pub fn run() {
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             commands::get_platform_info,
+            commands::switch_on_virtualization,
+            commands::restart_computer,
             commands::get_settings,
             commands::update_settings,
             commands::open_shared_folder,

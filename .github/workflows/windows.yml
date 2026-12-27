@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows
+  group: windows-${{ github.ref }}
   cancel-in-progress: true
 env:
   # The run of thabiphone-engine that built the engine.
@@ -216,6 +216,13 @@ jobs:
           "PICTURE " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/seen/small.jpg"))
           Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "thabiphone*.log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 60; Copy-Item $_ seen }
           if ($process.HasExited) { throw "ThabiPhone ended by itself: $($process.ExitCode)" }
+      - name: Install it on a computer without the Windows feature
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          Get-Process thabiphone -ErrorAction SilentlyContinue | Stop-Process -Force
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe
+          ./scripts/installer-check.ps1 -Setup $setup.FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

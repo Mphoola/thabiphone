@@ -112,6 +112,9 @@ impl VirtualizationBackend for AndroidEmulator {
         if platform::hypervisor_available() == Some(true) {
             return Ok(());
         }
+        if let Some(obstacle) = platform::virtualization::obstacle() {
+            return Err(EmulatorError::Virtualization(obstacle));
+        }
         self.sdk.acceleration().await.map(drop)
     }
 
