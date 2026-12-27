@@ -100,6 +100,23 @@ impl Phone {
         }
     }
 
+    /// The frames tell how the device is held. Android turns some time later,
+    /// and on a slow computer that takes seconds.
+    async fn wait_until_turned(&self, name: &str) {
+        let begin = Instant::now();
+        loop {
+            let said = self.shell("dumpsys window displays | grep -m1 mCurrentRotation || true");
+            if said.trim().ends_with(&format!("mCurrentRotation={name}")) {
+                println!("{name} after {:.1} s", begin.elapsed().as_secs_f32());
+                break;
+            }
+            assert!(begin.elapsed() < LIMIT, "Android did not turn: {said}");
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        // Until the picture has turned as well.
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+
     async fn open_settings(&self) {
         self.shell("am force-stop com.android.settings");
         self.shell("am start -W -a android.settings.SETTINGS");
@@ -327,18 +344,14 @@ async fn the_screen_answers_to_touch_keys_and_rotation() {
 
     // Rotation: the picture turns, and touches still land where they should.
     phone.open_settings().await;
-    for (rotation, size) in [
-        (Rotation::Landscape, (1280.0, 720.0)),
-        (Rotation::ReverseLandscape, (1280.0, 720.0)),
-        (Rotation::Portrait, (720.0, 1280.0)),
+    for (rotation, size, name) in [
+        (Rotation::Landscape, (1280.0, 720.0), "ROTATION_90"),
+        (Rotation::ReverseLandscape, (1280.0, 720.0), "ROTATION_270"),
+        (Rotation::Portrait, (720.0, 1280.0), "ROTATION_0"),
     ] {
         engine.rotate(id, rotation).await.unwrap();
         wait_for_frame(&mut frames, "turned", |frame| frame.rotation == rotation).await;
-        tokio::time::sleep(Duration::from_secs(2)).await;
-        println!(
-            "{rotation:?}: {}",
-            phone.shell("dumpsys window displays | grep -m1 mCurrentRotation || true")
-        );
+        phone.wait_until_turned(name).await;
         phone.open_settings().await;
         phone.open_entry(size, rotation).await;
     }
