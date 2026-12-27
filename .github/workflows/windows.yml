@@ -34,7 +34,7 @@ jobs:
       - name: Bring the app to the top
         shell: bash
         run: |
-          cp probe/scripts/saved.rs app/src-tauri/tests/saved.rs
+          cp probe/scripts/cycles.rs app/src-tauri/tests/cycles.rs
           shopt -s dotglob
           mv app/* .
       - uses: msys2/setup-msys2@v2
@@ -49,7 +49,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download ${{ matrix.engine == 'old' && '52125327135' || '52148398725' }} -R Mphoola/thabiphone -n engine -D package
+          gh run download ${{ matrix.engine == 'old' && '52124976670' || '52156102176' }} -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D package
+          mv package/sdk-repo-windows-emulator-[0-9]*.zip package/engine.zip
+          (cd package && sha256sum engine.zip > ENGINE_SHA256)
           gh run download 52148398725 -R Mphoola/thabiphone -n home -D src-tauri
       - name: Get the engine and Android
         shell: bash
@@ -73,14 +75,8 @@ jobs:
           cache-on-failure: true
       - run: npm ci && npm run build
         shell: bash
-      - name: Save it and go on, three times
+      - name: Save it and go on, again and again
         shell: bash
         env:
           THABIPHONE_GPU: swiftshader_indirect
-        run: |
-          failed=0
-          for turn in 1 2 3; do
-            echo "TURN $turn ${{ matrix.engine }}"
-            cargo test --manifest-path src-tauri/Cargo.toml --test saved -- --ignored --nocapture || failed=1
-          done
-          exit $failed
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test cycles -- --ignored --nocapture
