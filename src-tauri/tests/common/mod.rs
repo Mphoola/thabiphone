@@ -11,6 +11,8 @@ use thabiphone_lib::engine::{LaunchConfig, VirtualizationBackend};
 use thabiphone_lib::image::Description;
 
 pub const BOOT_LIMIT: Duration = Duration::from_secs(300);
+/// As long as ThabiPhone itself goes on trying.
+const ADB_LIMIT: Duration = Duration::from_secs(120);
 const SETUP_LIMIT: Duration = Duration::from_secs(60);
 
 /// The first call of every test with real Android.
@@ -119,7 +121,7 @@ pub fn serial(adb: &Path, device_folder: &Path) -> String {
         .status
         .success()
     {
-        assert!(begin.elapsed() < Duration::from_secs(30), "adb is offline");
+        assert!(begin.elapsed() < ADB_LIMIT, "adb is offline");
         std::thread::sleep(Duration::from_millis(300));
     }
     println!("adb answers after {:.1} s", begin.elapsed().as_secs_f32());

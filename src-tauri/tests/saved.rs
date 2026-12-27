@@ -143,6 +143,8 @@ async fn start(emulator: &AndroidEmulator, config: &LaunchConfig, what: &str) {
     emulator.start(config).await.unwrap();
     wait_until_running(emulator, config).await;
     println!("{what}: {:.1} s", begin.elapsed().as_secs_f32());
+    // The screen can be there first: on a slow computer adb needs longer.
+    serial(&common::engine().adb(), &config.device_folder);
 }
 
 async fn save(emulator: &AndroidEmulator, config: &LaunchConfig) {

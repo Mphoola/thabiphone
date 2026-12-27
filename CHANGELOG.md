@@ -2,6 +2,12 @@
 
 The newest version is at the top.
 
+## 0.1.12 (27 December 2026)
+
+### Fixed
+
+- On a slow computer, a phone that continues could keep a dark screen and a clock that is behind, because ThabiPhone gave up too early. It now goes on trying while the phone is open.
+
 ## 0.1.11 (27 December 2026)
 
 ### New

@@ -1,6 +1,6 @@
 [package]
 name = "thabiphone"
-version = "0.1.11"
+version = "0.1.12"
 description = "A lightweight desktop app for running Android apps"
 authors = ["Mphoola"]
 license = "GPL-3.0-only"

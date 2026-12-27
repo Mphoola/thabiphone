@@ -591,6 +591,14 @@ impl Watcher {
     }
 }
 
+/// What a continued Android needs: its screen was turned off to save it.
+async fn wake(android: &Adb) {
+    if let Err(error) = android.light_up().await {
+        tracing::warn!(%error, "the screen was not turned on");
+    }
+    correct_clock(android).await;
+}
+
 /// It stood still with Android.
 async fn correct_clock(android: &Adb) {
     if let Err(error) = android.set_clock().await {
@@ -663,17 +671,26 @@ async fn watch_boot(
     }
     // A continued Android shows its screen about a second before adb has found
     // it again. Until then, an installation or the list of apps would fail.
+    let mut late = None;
     if limit == CONTINUE_LIMIT {
-        snapshot::wait_for_adb(&adb, console_port).await;
-        let android = Adb::new(adb, format!("emulator-{console_port}"));
-        if let Err(error) = android.light_up().await {
-            tracing::warn!(%error, "the screen was not turned on");
+        let reached = snapshot::wait_for_adb(&adb, console_port, snapshot::ADB_LIMIT).await;
+        let android = Adb::new(adb.clone(), format!("emulator-{console_port}"));
+        if reached {
+            wake(&android).await;
+        } else {
+            late = Some((adb, android));
         }
-        correct_clock(&android).await;
     }
     if change(&status, DeviceStatus::Running).is_ok() {
         let seconds = run.launched.elapsed().unwrap_or_default().as_secs_f32();
         tracing::info!(seconds, memory_mb, requested_memory_mb, "Android booted");
+    }
+    if let Some((adb, android)) = late
+        && snapshot::wait_for_adb(&adb, console_port, snapshot::LATE_ADB_LIMIT).await
+        && *status.borrow() == DeviceStatus::Running
+    {
+        tracing::info!("adb reaches the continued Android after all");
+        wake(&android).await;
     }
 }
 
