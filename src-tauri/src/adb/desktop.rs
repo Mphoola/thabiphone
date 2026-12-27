@@ -21,7 +21,22 @@ settings delete global force_resizable_activities";
 const SIGNS_OFF: &str =
     "settings put secure icon_blacklist rotate,headset,clock,wifi,mobile,airplane,battery";
 const SIGNS_ON: &str = "settings delete secure icon_blacklist";
-const BOOT_LIMIT: Duration = Duration::from_secs(90);
+/// The dock has Android's three buttons, so a phone that shows its own takes
+/// gestures instead. On a screen this wide, Android's plain home screen also
+/// keeps a bar with apps at the lower edge as long as it exists.
+const BAR_OFF: &str =
+    "cmd overlay list | grep -q '\\[x\\] com.android.internal.systemui.navbar.gestural$' || \
+{ settings put global thabiphone_buttons 1; \
+cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural; }
+pm disable-user --user 0 com.android.launcher3 2>/dev/null || true";
+const BAR_ON: &str = "[ \"$(settings get global thabiphone_buttons)\" != 1 ] || \
+{ settings delete global thabiphone_buttons; \
+cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; }
+pm enable --user 0 com.android.launcher3 2>/dev/null || true";
+/// How often a new desktop is asked to show the lake, every half second.
+const LAKE_TRIES: u32 = 60;
+/// As long as the first start may take. A slow computer needs two minutes.
+const BOOT_LIMIT: Duration = Duration::from_secs(300);
 /// Different after every start of Android.
 const BOOT_ID: &str = "cat /proc/sys/kernel/random/boot_id";
 /// The home app copies the person's own wallpaper for ThabiPhone's start screen.
@@ -60,10 +75,26 @@ impl Adb {
 {SIGNS_OFF}
 {PICTURES_ON}
 cmd window set-ignore-orientation-request true
-cmd package set-home-activity {HOME}/.Desktop"
+cmd package set-home-activity {HOME}/.Desktop
+{BAR_OFF}"
         ))
         .await?;
-        self.boot_again().await
+        self.boot_again().await?;
+        self.show_lake().await;
+        Ok(())
+    }
+
+    /// Android can give its first wallpaper another number after the start,
+    /// which looks to the home app as if the person had chosen one.
+    async fn show_lake(&self) {
+        for _ in 0..LAKE_TRIES {
+            match self.update("wallpaper", "choice:s:auto").await {
+                Ok(()) => return,
+                Err(error) => tracing::debug!(%error, "the home app does not answer yet"),
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        tracing::warn!("the new desktop may not show the lake");
     }
 
     /// Gives a desktop a newer home app, which works at once.
@@ -82,6 +113,7 @@ cmd package set-home-activity {HOME}/.Desktop"
         self.shell(&format!(
             "{WINDOWS_OFF}
 {SIGNS_ON}
+{BAR_ON}
 cmd window set-ignore-orientation-request reset
 wm size reset
 pm uninstall {HOME} || true"
@@ -169,7 +201,8 @@ pm uninstall {HOME} || true"
         let output = finish(self.command().args(["exec-out", &question])).await?;
         let text = answer(output)?;
         serde_json::from_str(&text).map_err(|error| {
-            tracing::warn!(%error, "the home app's list is not readable");
+            let said: String = text.chars().take(200).collect();
+            tracing::warn!(%error, said, "the home app's list is not readable");
             EmulatorError::Adb("The desktop does not answer yet".into())
         })
     }
@@ -232,6 +265,7 @@ pm uninstall {HOME} || true"
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use super::*;
 
     #[cfg(unix)]

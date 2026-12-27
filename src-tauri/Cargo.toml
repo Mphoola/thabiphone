@@ -1,6 +1,6 @@
 [package]
 name = "thabiphone"
-version = "0.1.9"
+version = "0.1.10"
 description = "A lightweight desktop app for running Android apps"
 authors = ["Mphoola"]
 license = "GPL-3.0-only"
@@ -55,6 +55,9 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSKeyValueCoding", "NSString", "NSValue"] }
 objc2-io-surface = { version = "0.3", default-features = false, features = ["std", "bitflags", "libc", "objc2", "objc2-core-foundation", "IOSurfaceRef", "IOSurfaceTypes"] }
 objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "CALayer", "CATransaction"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_Security", "Win32_System_Threading"] }
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }

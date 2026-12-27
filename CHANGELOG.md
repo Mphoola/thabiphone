@@ -2,6 +2,21 @@
 
 The newest version is at the top.
 
+## 0.1.10 (26 December 2026)
+
+### New
+
+- The Mac's screen stays on while a video plays in Android, in full screen and in the window. ThabiPhone does what video players do: the screen saver and sleep wait until the video has ended, and closing the lid works as always.
+- That holds only while ThabiPhone is in front. After another app has come to the front the Mac behaves as usual at once, and after a pause of the video within a minute. Music alone does not keep the screen on.
+- It asks Android at most every 45 seconds, and only when nobody has touched it for that long.
+- **ThabiPhone for Windows, as an early test version**: Android 14 for Intel and AMD processors, with our own engine and the Windows Hypervisor Platform, and an installer that GitHub makes with each change. It passes the tests with real Android on GitHub's Windows machines, but was not tried on an ordinary computer yet. The screen that stays on, screen recording, notifications, the shared folder and apps in the Start menu are not in it.
+
+### Changed
+
+- A phone that is still starting gets as long as a start may take to shut down. On a slow computer it was given up after a minute.
+- A new desktop of an Android with buttons at its lower edge no longer shows them. The dock has the same ones, and the white strip with Android's own app bar is gone. A new desktop also always begins with the lake.
+- Android's clock is right at once after a saved phone goes on or wakes from a pause. It could stay behind by as long as the phone was away.
+
 ## 0.1.9 (25 December 2026)
 
 ### New

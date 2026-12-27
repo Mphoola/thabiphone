@@ -164,7 +164,18 @@ impl Device {
     }
 
     pub async fn process(&self) -> Result<u32, EmulatorError> {
-        let Run { process, .. } = *self.run.lock().await;
+        let Run {
+            process,
+            grpc_port,
+            launched,
+        } = *self.run.lock().await;
+        // On Windows the started program starts another one, which has Android.
+        let process = if cfg!(windows) {
+            platform::emulator_discovery_folder()
+                .and_then(|folder| find_process(&folder, grpc_port, launched))
+        } else {
+            process
+        };
         process
             .filter(|_| self.is_active())
             .ok_or(EmulatorError::DeviceNotRunning)
@@ -188,7 +199,11 @@ impl Device {
     pub async fn resume(&self) -> Result<(), EmulatorError> {
         self.status().transition(DeviceStatus::Running)?;
         self.control().await?.set_state(RunState::Running).await?;
-        change(&self.status, DeviceStatus::Running)
+        change(&self.status, DeviceStatus::Running)?;
+        // Nobody has to wait for it.
+        let android = self.adb()?;
+        tokio::spawn(async move { correct_clock(&android).await });
+        Ok(())
     }
 
     pub async fn stop(&self, mode: StopMode) -> Result<(), EmulatorError> {
@@ -242,6 +257,13 @@ impl Device {
             self.server.reach(self.console_port).await;
         }
 
+        // Android can shut down only once its services are there, which takes as
+        // long as the boot does on a slow computer.
+        let limit = if self.status() == DeviceStatus::Starting {
+            BOOT_LIMIT
+        } else {
+            STOP_LIMIT
+        };
         let request = async {
             loop {
                 match adb::shut_down(&self.adb, self.console_port).await {
@@ -258,10 +280,10 @@ impl Device {
 
         self.asked_to_end.store(true, Ordering::Relaxed);
         let result = tokio::select! {
-            result = timeout(STOP_LIMIT, request) => result.unwrap_or_else(|_| {
+            result = timeout(limit, request) => result.unwrap_or_else(|_| {
                 Err(EmulatorError::Engine(format!(
                     "Android did not react within {} seconds to the request to shut down",
-                    STOP_LIMIT.as_secs()
+                    limit.as_secs()
                 )))
             }),
             _ = status.wait_for(|status| !status.is_active()) => Ok(()),
@@ -410,7 +432,7 @@ impl Launcher {
         Command::new(sdk.emulator())
             .args(["-avd", avd::NAME])
             // `-accel on` makes the emulator refuse to start without a hypervisor.
-            .args(["-accel", "on", "-gpu", "host"])
+            .args(["-accel", "on", "-gpu", &avd::graphics()])
             .args(["-feature", features(config.vulkan)])
             .args(["-no-window", "-no-boot-anim", "-no-metrics"])
             .args(snapshot_options(continues))
@@ -543,9 +565,13 @@ impl Watcher {
                 self.start_failure.clone(),
             ),
         ));
+        let family = child.id().map(platform::Family::of);
         let exit = tokio::select! {
             exit = child.wait() => exit,
             Some(()) = kill.recv() => {
+                if let Some(family) = &family {
+                    family.end();
+                }
                 if let Err(error) = child.start_kill() {
                     tracing::warn!(%error, "engine could not be killed");
                 }
@@ -562,6 +588,13 @@ impl Watcher {
 
     fn ending(&self) -> bool {
         self.asked_to_end.load(Ordering::Relaxed)
+    }
+}
+
+/// It stood still with Android.
+async fn correct_clock(android: &Adb) {
+    if let Err(error) = android.set_clock().await {
+        tracing::warn!(%error, "Android's clock may be behind");
     }
 }
 
@@ -605,15 +638,24 @@ async fn watch_boot(
     };
     let Report {
         accelerated,
+        hypervisor,
         memory_mb,
         ..
     } = report;
+    // The engine may not know a name for Windows' hypervisor, but it writes down
+    // that it uses it.
+    let accelerated = accelerated
+        || (cfg!(windows) && hypervisor == 0 && log::uses_windows_hypervisor(&log::read(&folder)));
     if !accelerated {
-        tracing::error!("Android runs without hardware acceleration, so it is stopped");
+        tracing::error!(
+            hypervisor,
+            "Android runs without hardware acceleration, so it is stopped"
+        );
         let _ = kill.send(()).await;
         return;
     }
-    if log::draws_in_software(&log::read(&folder)) {
+    // Only a debug build can have chosen that, see `graphics`.
+    if avd::graphics() == "host" && log::draws_in_software(&log::read(&folder)) {
         let _ = failure.set("this computer's graphics chip cannot be used".into());
         tracing::error!("Android is drawn by the processor, so it is stopped");
         let _ = kill.send(()).await;
@@ -627,6 +669,7 @@ async fn watch_boot(
         if let Err(error) = android.light_up().await {
             tracing::warn!(%error, "the screen was not turned on");
         }
+        correct_clock(&android).await;
     }
     if change(&status, DeviceStatus::Running).is_ok() {
         let seconds = run.launched.elapsed().unwrap_or_default().as_secs_f32();
@@ -648,6 +691,25 @@ fn find_control(run: Run) -> Result<Control, EmulatorError> {
 }
 
 fn find_token(folder: &Path, grpc_port: u16, launched: SystemTime) -> Option<String> {
+    let (_, text) = find_description(folder, grpc_port, launched)?;
+    property(&text, "grpc.token").map(str::to_owned)
+}
+
+/// The file is called after the process, such as `pid_1234.ini`.
+fn find_process(folder: &Path, grpc_port: u16, launched: SystemTime) -> Option<u32> {
+    let (file, _) = find_description(folder, grpc_port, launched)?;
+    file.file_stem()?
+        .to_str()?
+        .strip_prefix("pid_")?
+        .parse()
+        .ok()
+}
+
+fn find_description(
+    folder: &Path,
+    grpc_port: u16,
+    launched: SystemTime,
+) -> Option<(PathBuf, String)> {
     std::fs::read_dir(folder)
         .ok()?
         .flatten()
@@ -659,9 +721,11 @@ fn find_token(folder: &Path, grpc_port: u16, launched: SystemTime) -> Option<Str
                 .and_then(|data| data.modified())
                 .is_ok_and(|modified| modified >= launched)
         })
-        .filter_map(|entry| std::fs::read_to_string(entry.path()).ok())
-        .find(|text| property(text, "grpc.port") == Some(&grpc_port.to_string()))
-        .and_then(|text| property(&text, "grpc.token").map(str::to_owned))
+        .filter_map(|entry| {
+            let text = std::fs::read_to_string(entry.path()).ok()?;
+            Some((entry.path(), text))
+        })
+        .find(|(_, text)| property(text, "grpc.port") == Some(&grpc_port.to_string()))
 }
 
 fn free_port() -> Result<u16, EmulatorError> {

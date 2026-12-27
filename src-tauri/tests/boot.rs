@@ -186,7 +186,7 @@ async fn a_device_works_from_creation_to_deletion() {
     let sdk = common::engine();
     let adb = sdk.adb();
     let folder = tempfile::tempdir().unwrap();
-    let folder = folder.path().canonicalize().unwrap();
+    let folder = thabiphone_lib::platform::real_path(folder.path()).unwrap();
     let test_image = config(&folder).system_image;
     let open = || {
         let sdk = common::engine();

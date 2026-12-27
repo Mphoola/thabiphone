@@ -63,10 +63,14 @@ impl Server {
         let folder = self.engine_home();
         std::fs::create_dir_all(&folder)
             .map_err(EmulatorError::io(format!("Creating {}", folder.display())))?;
+        #[cfg(windows)]
+        self.make_key().await?;
         let output = Command::new(&self.adb)
             .arg("start-server")
             // The only thing adb asks for the place of its key.
             .env("HOME", &self.home)
+            // Windows' adb ignores that and takes this key as well as its own.
+            .env("ADB_VENDOR_KEYS", self.engine_home().join("adbkey"))
             .env("ANDROID_ADB_LOG_PATH", self.home.join("adb.log"))
             .kill_on_drop(true)
             .output();
@@ -80,6 +84,33 @@ impl Server {
         let reason = String::from_utf8_lossy(&output.stderr);
         Err(EmulatorError::Adb(format!(
             "adb did not start: {}",
+            reason.trim()
+        )))
+    }
+
+    /// On Windows adb always keeps its own key in the person's folder. The
+    /// engine looks into ThabiPhone's, so that one gets a key too.
+    #[cfg(windows)]
+    async fn make_key(&self) -> Result<(), EmulatorError> {
+        let key = self.engine_home().join("adbkey");
+        if key.is_file() {
+            return Ok(());
+        }
+        let output = Command::new(&self.adb)
+            .arg("keygen")
+            .arg(&key)
+            .kill_on_drop(true)
+            .output();
+        let output = timeout(LIMIT, output)
+            .await
+            .map_err(|_| EmulatorError::Adb("adb did not make its key in time".into()))?
+            .map_err(EmulatorError::io("Starting adb"))?;
+        if output.status.success() && key.is_file() {
+            return Ok(());
+        }
+        let reason = String::from_utf8_lossy(&output.stderr);
+        Err(EmulatorError::Adb(format!(
+            "adb did not make its key: {}",
             reason.trim()
         )))
     }

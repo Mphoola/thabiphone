@@ -35,6 +35,8 @@ const DATABASE_FILE: &str = "thabiphone.db";
 pub fn run() {
     // SAFETY: this is the first thing ThabiPhone does.
     unsafe { server::separate() };
+    #[cfg(windows)]
+    platform::use_hidden_console();
     tauri::Builder::default()
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
@@ -184,7 +186,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!(version = %app.package_info().version, "ThabiPhone started");
 
     let data_folder = app.path().app_data_dir()?;
-    let places = Places::new(app.path().resource_dir().ok());
+    // Windows' longer way of writing it is not for other programs.
+    let resources = app.path().resource_dir().ok();
+    let resources = resources.map(|folder| platform::real_path(&folder).unwrap_or(folder));
+    let places = Places::new(resources);
     let images = ImageLibrary::new(
         data_folder.join("images"),
         places.images(),
@@ -233,6 +238,11 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         handle.state::<AppState>().follow_attention().await;
+    });
+
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        handle.state::<AppState>().follow_watching().await;
     });
 
     #[cfg(unix)]

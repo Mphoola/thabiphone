@@ -17,7 +17,7 @@ let left = false;
 const values = computed(() => describe(load.value));
 const meaning = computed(() => {
   const { ramSize, computerRam } = values.value;
-  return ramSize && `Phone: ${ramSize} in use. On your Mac: ${computerRam}.`;
+  return ramSize && `Phone: ${ramSize} in use. On this computer: ${computerRam}.`;
 });
 
 // Measures only while someone can see it, because measuring takes work too.

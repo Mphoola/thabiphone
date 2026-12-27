@@ -171,7 +171,10 @@ onMounted(() => devices.overview || devices.load());
 
 <style scoped>
 .page {
+  /* The dock waits below the window's edge, and nobody may scroll to it. */
+  position: relative;
   display: grid;
+  overflow: clip;
   grid-template-columns: 1fr auto;
   height: 100vh;
 

@@ -35,6 +35,8 @@ pub struct Attention {
     asleep: AtomicBool,
     used: Mutex<Instant>,
     changed: Notify,
+    /// The same for the task that keeps the computer's screen on.
+    pub(super) watching: Notify,
     /// The engine's process that is on the economical cores. Held while that
     /// changes, so that coming back always wins.
     eased: tokio::sync::Mutex<Option<u32>>,
@@ -47,6 +49,7 @@ impl Default for Attention {
             asleep: AtomicBool::new(false),
             used: Mutex::new(Instant::now()),
             changed: Notify::new(),
+            watching: Notify::new(),
             eased: Default::default(),
         }
     }
@@ -55,13 +58,14 @@ impl Default for Attention {
 impl Attention {
     pub fn look_again(&self) {
         self.changed.notify_one();
+        self.watching.notify_one();
     }
 
     pub fn used(&self) {
         *self.used.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
     }
 
-    fn unused_for(&self) -> Duration {
+    pub(super) fn unused_for(&self) -> Duration {
         let used = *self.used.lock().unwrap_or_else(PoisonError::into_inner);
         used.elapsed()
     }
@@ -70,7 +74,7 @@ impl Attention {
         self.asleep.store(asleep, Ordering::Relaxed);
     }
 
-    fn is_front(&self) -> bool {
+    pub(super) fn is_front(&self) -> bool {
         self.front.load(Ordering::Relaxed)
     }
 }

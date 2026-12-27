@@ -300,6 +300,8 @@ mod tests {
         assert_eq!(file_name(&"é".repeat(300)).chars().count(), LONGEST_NAME);
     }
 
+    /// Launchers are only for the Mac, and Windows forbids such a name.
+    #[cfg(unix)]
     #[test]
     fn a_launcher_is_made_found_and_removed() {
         let place = tempfile::tempdir().unwrap();

@@ -34,7 +34,7 @@ async fn a_lost_home_app_comes_back() {
     (status.wait_for(|status| *status == DeviceStatus::Running))
         .await
         .unwrap();
-    let real = data.join("devices").join(&id.0).canonicalize().unwrap();
+    let real = thabiphone_lib::platform::real_path(&data.join("devices").join(&id.0)).unwrap();
     let serial = common::serial(&adb, &real);
     let shell = |command: &str| common::shell(&adb, &serial, command);
     state.prepare(&id).await.unwrap();

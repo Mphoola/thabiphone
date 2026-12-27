@@ -36,7 +36,7 @@ async fn only_the_right_code_opens_the_lock() {
             .unwrap();
     };
     start().await;
-    let real = data.join("devices").join(&id.0).canonicalize().unwrap();
+    let real = thabiphone_lib::platform::real_path(&data.join("devices").join(&id.0)).unwrap();
     let serial = common::serial(&adb, &real);
     let shell = |command: &str| common::shell(&adb, &serial, command);
     let shut = "input keyevent KEYCODE_SLEEP; sleep 1; input keyevent KEYCODE_WAKEUP; sleep 1";

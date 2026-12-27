@@ -45,7 +45,7 @@ async fn only_chosen_apps_get_through_and_only_while_it_is_on() {
         .await
         .unwrap();
     state.prepare(&id).await.unwrap();
-    let real = data.join("devices").join(&id.0).canonicalize().unwrap();
+    let real = thabiphone_lib::platform::real_path(&data.join("devices").join(&id.0)).unwrap();
     let serial = common::serial(&adb, &real);
     let shell = |command: &str| common::shell(&adb, &serial, command);
     let listeners = || shell("dumpsys notification | sed -n '/listeners (.*enabled/,/Live/p'");

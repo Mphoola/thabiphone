@@ -2,6 +2,7 @@
 //!
 //! Anything specific to one operating system belongs in its own file here.
 
+pub mod awake;
 pub mod glass;
 pub mod notes;
 pub mod picture;
@@ -70,6 +71,35 @@ mod host {
     }
 }
 
+/// A folder's real place, as other programs write it. Windows itself answers in
+/// a longer form, which begins with `\\?\` and equals no usual path.
+pub fn real_path(folder: &Path) -> std::io::Result<std::path::PathBuf> {
+    let path = folder.canonicalize()?;
+    #[cfg(windows)]
+    if let Some(usual) = path.to_str().and_then(|path| path.strip_prefix(r"\\?\"))
+        && !usual.starts_with("UNC")
+    {
+        return Ok(usual.into());
+    }
+    Ok(path)
+}
+
+/// A process with all that it starts from now on. Only Windows needs that: there
+/// the engine runs in a second process, which would outlive the first.
+#[cfg(not(windows))]
+pub struct Family;
+
+#[cfg(not(windows))]
+impl Family {
+    pub fn of(_: u32) -> Self {
+        Self
+    }
+
+    pub fn end(&self) {}
+}
+
+#[cfg(windows)]
+pub use host::{Family, use_hidden_console};
 pub use host::{default_android_sdk, emulator_discovery_folder, hypervisor_available};
 
 /// The memory that these processes cost this computer, where the system can
@@ -162,7 +192,7 @@ impl PlatformInfo {
 
 /// Free space on the disk that holds `folder`, or `None` when it is unknown.
 pub fn free_space(folder: &Path) -> Option<u64> {
-    let folder = folder.canonicalize().ok()?;
+    let folder = real_path(folder).ok()?;
     let disks = Disks::new_with_refreshed_list().ok()?;
     disks
         .iter()
@@ -217,9 +247,11 @@ mod tests {
         assert_eq!(info.total_memory_bytes.to_string(), sysctl("hw.memsize"));
         assert_eq!(info.cpu_cores.to_string(), sysctl("hw.physicalcpu"));
         assert_eq!(info.os_version, sysctl("kern.osproductversion"));
+        // A Mac that is a virtual machine itself may not have this value.
+        let hypervisor = sysctl("kern.hv_support");
         assert_eq!(
             info.hypervisor.available,
-            Some(sysctl("kern.hv_support") == "1")
+            (!hypervisor.is_empty()).then_some(hypervisor == "1")
         );
     }
 }

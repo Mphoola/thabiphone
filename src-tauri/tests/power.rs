@@ -33,7 +33,7 @@ async fn it_locks_and_sleeps_until_the_person_wakes_it() {
     (status.wait_for(|status| *status == DeviceStatus::Running))
         .await
         .unwrap();
-    let real = data.join("devices").join(&id.0).canonicalize().unwrap();
+    let real = thabiphone_lib::platform::real_path(&data.join("devices").join(&id.0)).unwrap();
     let serial = common::serial(&adb, &real);
     let shell = |command: &str| common::shell(&adb, &serial, command);
     let begin = Instant::now();

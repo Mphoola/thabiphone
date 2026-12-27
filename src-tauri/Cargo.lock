@@ -3524,7 +3524,7 @@ dependencies = [
 
 [[package]]
 name = "thabiphone"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "apk-info-axml",
  "apk-info-xml",
@@ -3557,6 +3557,7 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

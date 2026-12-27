@@ -11,13 +11,18 @@ use thabiphone_lib::engine::{LaunchConfig, VirtualizationBackend};
 use thabiphone_lib::image::Description;
 
 pub const BOOT_LIMIT: Duration = Duration::from_secs(300);
+const SETUP_LIMIT: Duration = Duration::from_secs(60);
 
 /// The first call of every test with real Android.
 pub fn engine() -> Sdk {
     static SEPARATE: std::sync::Once = std::sync::Once::new();
     // SAFETY: these tests run one at a time, and this comes before anything
     // that reads the environment. Other threads are still idle.
-    SEPARATE.call_once(|| unsafe { server::separate() });
+    SEPARATE.call_once(|| {
+        unsafe { server::separate() };
+        // Fails when a test has its own, which is as good.
+        let _ = tracing_subscriber::fmt().with_test_writer().try_init();
+    });
     // Release builds know only the engine of a finished app.
     let resources = std::env::var_os("THABIPHONE_TEST_RESOURCES").map(PathBuf::from);
     Places::new(resources)
@@ -66,7 +71,7 @@ pub fn config(folder: &Path) -> LaunchConfig {
         system_image,
         // macOS reaches its temporary folder through a link; adb reports the
         // real path.
-        device_folder: folder.canonicalize().unwrap(),
+        device_folder: thabiphone_lib::platform::real_path(folder).unwrap(),
     }
 }
 
@@ -119,6 +124,20 @@ pub fn serial(adb: &Path, device_folder: &Path) -> String {
     }
     println!("adb answers after {:.1} s", begin.elapsed().as_secs_f32());
     serial
+}
+
+/// Android's own setup can end later than its boot on a slow computer. It also
+/// lets the screen turn, which `uiautomator` undoes when it runs at that moment.
+pub async fn wait_for_setup(adb: &Path, serial: &str) {
+    let begin = Instant::now();
+    while shell(adb, serial, "settings get secure user_setup_complete") != "1" {
+        assert!(
+            begin.elapsed() < SETUP_LIMIT,
+            "Android's setup has not ended"
+        );
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    println!("setup ended after {:.1} s", begin.elapsed().as_secs_f32());
 }
 
 pub fn shell(adb: &Path, serial: &str, command: &str) -> String {
