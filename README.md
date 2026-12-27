@@ -74,13 +74,14 @@
 
 - Install apps from the Play Store, or drop an APK, XAPK, APKS or APKM file on the window
 - Put single Android apps among your Mac's own apps and into its Dock
+- The computer's screen stays on while a video plays in Android
 - A shared folder between the Mac and Android, screenshots, and screen recording with sound
 - Notifications of the Android apps you choose, shown by macOS
 - The Mac's camera and microphone for Android apps
 
 The shared folder, notifications, camera and microphone are off until you switch them on.
 
-Five of these exist only on macOS so far: apps in the Dock, the shared folder, screen recording, notifications and the glass look of the dock. On Windows, camera, microphone and sound have not been tried.
+Some of these exist only on macOS so far: apps in the Dock, the shared folder, screen recording, notifications, and a screen that stays on during a video. On Windows, camera, microphone and sound have not been tried.
 
 ### Light and fast
 

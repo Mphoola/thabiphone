@@ -1,6 +1,6 @@
 # ThabiPhone for Windows
 
-The plan and the working instructions for the Windows version. All of it happens on the branch `windows` of [thabiphone](https://github.com/Mphoola/thabiphone) and [thabiphone-engine](https://github.com/Mphoola/thabiphone-engine), and GitHub's Windows machines build and test it. `main` stays as it is until the owner has tried the result.
+The plan and the working instructions for the Windows version. GitHub's Windows machines build and test it, with an engine from the branch `windows` of [thabiphone-engine](https://github.com/Mphoola/thabiphone-engine). It joined `main` on 27 December 2026, as an early test version.
 
 ## Rules
 
@@ -22,7 +22,7 @@ The plan and the working instructions for the Windows version. All of it happens
 | 5 | Make an installer (NSIS) | it is attached to a run, with our own engine inside |
 | 6 | Try it on a real Windows computer | the owner has used it: start, sound, full screen, installing an app |
 
-Not part of the first version, because their code exists only for macOS: drawing Android's picture directly with the graphics chip (it goes through the page instead), glass behind the dock, screen recording, notifications, the shared folder, and Android apps in the Start menu.
+Not part of the first version, because their code exists only for macOS: drawing Android's picture directly with the graphics chip (it goes through the page instead), glass behind the dock, keeping the screen on during a video, screen recording, notifications, the shared folder, and Android apps in the Start menu.
 
 ## What is known
 
@@ -42,7 +42,7 @@ Not part of the first version, because their code exists only for macOS: drawing
 
 1. Read the newest runs of both branches: `gh api "repos/Mphoola/thabiphone/actions/runs?branch=windows&per_page=3"`.
 2. Fix the first task that is red. This finds most mistakes without waiting for GitHub: `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --target x86_64-pc-windows-gnu -- -D warnings`.
-3. Commit, push to `windows`, and wait for the next run.
+3. Commit, push to a branch of its own or `windows`, and wait for the next run.
 
 ## Open on 26 December 2026
 
