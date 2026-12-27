@@ -46,6 +46,19 @@ async fn a_new_phone_becomes_a_desktop_and_takes_files() {
         "{buttons}"
     );
 
+    let bar = shell(
+        &program,
+        &serial,
+        "dumpsys window windows | grep -c Taskbar || true",
+    );
+    assert_eq!(bar, "0", "Android shows a bar of its own");
+    let light = shell(
+        &program,
+        &serial,
+        "content read --uri content://com.thabiphone.home/wallpaper",
+    );
+    assert_eq!(light, "auto");
+
     // Has every byte, also those that end a line or a file on Windows.
     let content: Vec<u8> = (0..3_000_001_u32).map(|at| (at * 7 / 3) as u8).collect();
     let file = folder.path().join("every byte.bin");
@@ -64,6 +77,12 @@ async fn a_new_phone_becomes_a_desktop_and_takes_files() {
         buttons.contains("[x] com.android.internal.systemui.navbar.threebutton"),
         "{buttons}"
     );
+    let front = shell(
+        &program,
+        &serial,
+        "pm list packages -e com.android.launcher3",
+    );
+    assert!(front.contains("launcher3"), "Android's home screen is gone");
     emulator
         .stop(&config.device_id, StopMode::Graceful)
         .await
