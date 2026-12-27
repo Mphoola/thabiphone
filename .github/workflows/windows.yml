@@ -132,7 +132,11 @@ jobs:
         env:
           # This machine has no graphics chip.
           THABIPHONE_GPU: swiftshader_indirect
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture --test-threads=1
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture --test-threads=1 --skip the_processor_draws
+      - name: Start it without a usable graphics chip
+        if: always()
+        shell: bash
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture the_processor_draws
       - name: Use its screen
         if: always()
         shell: bash

@@ -2,6 +2,12 @@
 
 The newest version is at the top.
 
+## 0.1.14 (27 December 2026)
+
+### Fixed
+
+- **Windows: Android starts on computers with an old graphics chip.** It never got ready where the chip has only OpenGL 3.1, such as Intel HD Graphics 2000. ThabiPhone notices that now, lets the processor draw, and says so. Android works then, but slower.
+
 ## 0.1.13 (27 December 2026)
 
 ### Changed

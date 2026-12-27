@@ -77,7 +77,11 @@ const ended = computed(() => ["stopped", "failed"].includes(props.status));
       <template v-else-if="stuck">
         Android needs longer than usual. If it cannot start, ThabiPhone says so after 10 minutes.
       </template>
-      <template v-else-if="slow">Android starts from the beginning. This can take a minute.</template>
+      <template v-else-if="slow">Android starts from the beginning. This can take a minute.
+        <template v-if="device?.processorDraws">
+          This computer's graphics chip is too old for Android, so the processor draws. It works, but slower.
+        </template>
+      </template>
       <span v-else class="unseen">{{ device?.name ?? "Android" }} is starting</span>
     </template>
     <template v-else-if="ended">

@@ -9,7 +9,7 @@ pub const PREVIOUS: &str = "engine-before.log";
 /// The engine goes on after these, so they never explain an end.
 const HARMLESS: &[&str] = &["Failed to find ColorBuffer"];
 /// Names of programs that draw with the processor.
-const SOFTWARE: &[&str] = &["swiftshader", "llvmpipe", "software"];
+const SOFTWARE: &[&str] = &["swiftshader", "llvmpipe", "software", "gdi generic"];
 
 /// Empty when there is no log.
 pub fn read(device_folder: &Path) -> String {
@@ -47,6 +47,15 @@ pub fn draws_in_software(log: &str) -> bool {
         .filter_map(|line| line.split_once("Graphics Adapter "))
         .map(|(_, name)| name.to_lowercase())
         .any(|name| SOFTWARE.iter().any(|software| name.contains(software)))
+}
+
+/// Whether the graphics chip is not enough for Android. `None` as long as the
+/// engine has not looked at it. Android 14 draws its screen with OpenGL ES 3:
+/// with ES 2, on an Intel HD Graphics 2000, it ended again and again.
+pub fn chip_is_too_old(log: &str) -> Option<bool> {
+    let (_, version) = log.split_once("Graphics API Version OpenGL ES ")?;
+    let (major, _) = version.split_once('.')?;
+    Some(major.parse::<u32>().is_ok_and(|major| major < 3) || draws_in_software(log))
 }
 
 /// The engine writes this once it has a virtual machine from Windows.
@@ -91,5 +100,18 @@ mod tests {
         let software = "INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)\n";
         assert!(!draws_in_software(&format!("{vendor}{chip}")));
         assert!(draws_in_software(&format!("{vendor}{software}")));
+    }
+
+    #[test]
+    fn an_old_graphics_chip_is_noticed() {
+        let old = "INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Intel(R) HD Graphics 2000)\n\
+            INFO         | Graphics API Version OpenGL ES 2.0 (3.1.0 - Build 9.17.10.4459)\n";
+        let new = "INFO         | Graphics API Version OpenGL ES 3.0 (4.1 Metal - 89.4)\n";
+        assert_eq!(chip_is_too_old(old), Some(true));
+        assert_eq!(chip_is_too_old(new), Some(false));
+        assert_eq!(
+            chip_is_too_old("INFO         | Graphics Adapter Vendor"),
+            None
+        );
     }
 }

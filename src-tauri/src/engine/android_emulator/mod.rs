@@ -161,6 +161,10 @@ impl VirtualizationBackend for AndroidEmulator {
         snapshot::exists(device_folder)
     }
 
+    fn draws_with_processor(&self, device_folder: &Path) -> bool {
+        avd::draws_with_processor(&self.sdk, device_folder)
+    }
+
     async fn start_failure(&self, id: &DeviceId) -> Option<String> {
         self.device(id).await.ok()?.start_failure()
     }

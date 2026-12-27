@@ -50,7 +50,7 @@ Android needs the feature "Windows Hypervisor Platform", which most computers ha
 | 3 | ThabiPhone has the same button, for people who said no or switched it off later | Built |
 | 4 | One message for each cause: the feature is off, a restart is missing, virtualization is off in the BIOS or UEFI settings | Built |
 | 5 | `scripts/installer-check.ps1` goes through the installer on GitHub's machine | With each change |
-| 6 | An ordinary computer with Windows 10 or 11 | First try on 27 December 2026: installing and switching on worked, with one restart too many. Android did not appear within 15 minutes, cause open |
+| 6 | An ordinary computer with Windows 10 or 11 | First try on 27 December 2026: installing and switching on worked, with one restart too many. Android did not appear, because the graphics chip of 2011 (Intel HD Graphics 2000) has only OpenGL ES 2 for it and SurfaceFlinger ended again and again. With the processor drawing it started; in ThabiPhone since 0.1.14, not tried there yet |
 
 - `platform/virtualization_windows.rs` decides and switches. The installer (`src-tauri/installer/hooks.nsh`) asks it through `thabiphone.exe --virtualization` and `--switch-on-virtualization`, so there is one place for this.
 - The installer and ThabiPhone run without an administrator's rights. Only Windows' own `dism.exe` gets them.

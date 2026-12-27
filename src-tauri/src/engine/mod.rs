@@ -43,6 +43,11 @@ pub trait VirtualizationBackend: Send + Sync {
     async fn has_saved_state(&self, _device_folder: &Path) -> bool {
         false
     }
+    /// Whether the processor draws Android's screen, because the graphics chip
+    /// cannot. Android works then, but slower.
+    fn draws_with_processor(&self, _device_folder: &Path) -> bool {
+        false
+    }
     /// Why the engine ended before Android ran, in the engine's own words.
     async fn start_failure(&self, _id: &DeviceId) -> Option<String> {
         None
