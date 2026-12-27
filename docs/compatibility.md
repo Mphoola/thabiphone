@@ -4,7 +4,7 @@
 | --- | --- |
 | macOS on Apple Silicon | Primary target, macOS 14.5 or later |
 | macOS on Intel | Not planned |
-| Windows x86_64 | Later. See below |
+| Windows x86_64 | Early test version. See below |
 | Android versions | 14 and 17 on ARM64. ThabiPhone's engine refuses versions it was not tested with |
 | Play Store and Google Play services | With one of the two Android 14 images that ThabiPhone can download, or the Android 17 image of Android Studio. See below |
 | APK files | Yes, also test builds. The app must support the device's processor and Android version |
@@ -43,8 +43,15 @@ Tested on 24 December 2026 with Android 14 (`google_apis_playstore`, revision 14
 
 ## Windows
 
-Windows computers run x86_64 Android, not ARM64, so Windows gets its own engine and measurements.
+Windows computers with Intel and AMD processors run x86_64 Android, with the Windows Hypervisor Platform and our own build of the engine.
 
-Phases 1 to 8 pass `cargo check` for `x86_64-pc-windows-gnu`, run on Linux on 23 December 2026.
+Tested on 26 December 2026 with real Android 14 without Google, on GitHub's machines without a graphics chip:
 
-The WHPX check is not written, so Windows would show the hypervisor state as "unknown". ThabiPhone has not been run on Windows.
+| Machine | Close to | Processors | Result |
+| --- | --- | --- | --- |
+| Windows Server 2025 | Windows 11 24H2 | AMD EPYC 7763, 9V45, 9V74 | Starts, shows its screen, takes touch, keys and rotation, saves and continues, shuts down |
+| Windows Server 2022 | Between Windows 10 and 11 | AMD EPYC 9V45, 9V74 | The same |
+
+Once, on the slowest machine, Android's clock was still late 30 seconds after a saved phone continued.
+
+Not tried: an ordinary Windows 10 or 11 computer, a graphics chip, sound, speed, full screen, the Play Store, installing apps, camera and microphone. [Windows](windows.md) has the plan and what is known.

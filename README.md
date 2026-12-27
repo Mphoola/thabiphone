@@ -2,7 +2,7 @@
 
 # ThabiPhone
 
-**Android on your Mac, as a desktop with real windows.** ThabiPhone is a lightweight Android emulator for Macs with Apple Silicon. It brings its own engine, so you need neither Android Studio nor an Android SDK to use it.
+**Android on your computer, as a desktop with real windows.** ThabiPhone is a lightweight Android emulator for macOS and Windows. It brings its own engine, so you need neither Android Studio nor an Android SDK to use it.
 
 - **For everyday apps:** the Play Store, windows you can move and resize, sound, your keyboard and trackpad.
 - **For app developers:** Expo, React Native and `adb` find the running phone by themselves.
@@ -11,11 +11,22 @@
 <img src="docs/images/desktop-with-windows.webp" alt="ThabiPhone on a Mac: Android's clock and settings in two windows, in front of a photo of Lake Malawi, with a dock below" width="100%">
 
 > [!NOTE]
-> ThabiPhone is young. It is built and tested on a MacBook Air M2 with 8 GB of memory, by one person. There is no published installer yet, so for now you build it yourself.
+> ThabiPhone is young, and made by one person.
+> - **macOS** is the main version. It is built, tested and used every day on a MacBook Air M2 with 8 GB of memory.
+> - **Windows** is an early test version. Real Android starts, takes input, saves and continues on GitHub's Windows machines, but nobody has tried it on an ordinary Windows 10 or 11 computer yet.
+
+| | macOS | Windows |
+| --- | --- | --- |
+| State | In daily use | Early test version |
+| Processor | Apple Silicon | Intel or AMD, 64-bit |
+| Virtual machine | Apple's hypervisor | Windows Hypervisor Platform |
+| How to get it | [Build it](#macos) | [Download the test installer](#windows) |
 
 **Contents:** [Pictures](#pictures) · [Features](#features) · [Requirements](#requirements) · [Install](#install) · [First start](#first-start) · [How it works](#how-it-works) · [Speed](#speed) · [Known limits](#known-limits) · [Build from source](#build-from-source) · [Roadmap](#roadmap) · [Licences and credits](#licences-and-credits)
 
 ## Pictures
+
+### On macOS
 
 <table>
   <tr>
@@ -47,6 +58,8 @@
 
 </details>
 
+<!-- WINDOWS PICTURES -->
+
 ## Features
 
 ### An Android desktop
@@ -67,6 +80,8 @@
 
 The shared folder, notifications, camera and microphone are off until you switch them on.
 
+Five of these exist only on macOS so far: apps in the Dock, the shared folder, screen recording, notifications and the glass look of the dock. On Windows, camera, microphone and sound have not been tried.
+
 ### Light and fast
 
 - **Quick start:** ThabiPhone saves Android when you close it and goes on from there
@@ -84,15 +99,32 @@ npx expo start   # then press a
 
 ## Requirements
 
-| | |
-| --- | --- |
-| Mac | Apple Silicon (M1 or later). Intel Macs are not supported |
-| macOS | 14.5 or later |
-| Memory | 8 GB. Android gets 2 GB of it by default |
-| Free space | About 10 GB to begin with. Your apps and files need more |
-| Internet | For the first start, to download Android from Google (1.55 GB) |
+| | macOS | Windows |
+| --- | --- | --- |
+| Processor | Apple Silicon (M1 or later), not Intel | Intel or AMD, 64-bit, with virtualization |
+| System | macOS 14.5 or later | Windows 10 or 11, 64-bit |
+| Memory | 8 GB. Android gets 2 GB of it by default | 8 GB, not measured yet |
+| Free space | About 10 GB to begin with | About 14 GB to begin with |
+| Internet | For the first start, to download Android from Google (about 1.5 GB) | The same |
+
+Your apps and files need more space.
 
 ## Install
+
+### Windows
+
+The test installer is made on GitHub with each change.
+
+1. Switch on **Windows Hypervisor Platform**, once: open the Start menu, search for **Turn Windows features on or off**, tick it, choose OK and restart.
+2. Sign in to GitHub, which only gives these files to people who are signed in. Open the [Windows builds](https://github.com/Mphoola/thabiphone/actions/workflows/windows.yml?query=is%3Asuccess), choose the newest one, and download **ThabiPhone-Windows-test** at the bottom of its page.
+3. Extract the zip file and open the installer in it.
+4. The installer is not signed, so Windows can warn about an unknown publisher. If you trust it, choose **More info > Run anyway**.
+
+If ThabiPhone says that Android cannot run on this computer, look in **Task Manager > Performance > CPU**. Virtualization has to be enabled there. If it is not, it is switched on in the computer's BIOS or UEFI settings.
+
+Keep nothing important in a phone of the test version: a later installer may not be able to go on with it.
+
+### macOS
 
 There is no installer to download yet. [Build it from source](#build-from-source), then open the `.dmg` and drag ThabiPhone to Applications.
 
@@ -100,7 +132,7 @@ ThabiPhone is not notarized by Apple. If macOS blocks a copy that you got from s
 
 ## First start
 
-1. Open ThabiPhone. If no suitable Android is on your Mac, it offers to download Android 14 with the Play Store from Google.
+1. Open ThabiPhone. If no suitable Android is on your computer, it offers to download Android 14 with the Play Store from Google.
 2. Read and accept Google's licence. ThabiPhone checks the size and checksum of the download before it uses it.
 3. ThabiPhone creates your phone and starts it. Android sets itself up for some minutes the first time and can stutter until it is done.
 
@@ -111,7 +143,7 @@ Only install APK files from sources you trust. ThabiPhone does not check whether
 ```mermaid
 flowchart LR
     you([You]) <--> app
-    subgraph mac [Your Mac]
+    subgraph computer [Your computer]
         app["<b>ThabiPhone</b><br/>windows, dock, settings<br/>Rust, Tauri, Vue"]
         engine["<b>Engine</b><br/>a virtual phone<br/>Android Emulator, QEMU"]
         android["<b>Android 14</b><br/>downloaded from Google"]
@@ -121,7 +153,7 @@ flowchart LR
 ```
 
 - **ThabiPhone** is the app you see. It starts and stops the engine, shows Android's picture and sends it your clicks and keys.
-- **The engine** is a virtual phone. It uses Apple's hypervisor, so Android's ARM code runs directly on the processor. It is an own build of the open-source Android Emulator, made from public source in its own repository, **[thabiphone-engine](https://github.com/Mphoola/thabiphone-engine)**. Two changes there are for ThabiPhone: Android starts about four seconds sooner, and the space of files you delete in Android returns to the Mac.
+- **The engine** is a virtual phone. It uses the hypervisor of the system, Apple's or the Windows Hypervisor Platform, so Android's code runs directly on the processor: Android for ARM on a Mac, and Android for Intel and AMD on Windows. It is an own build of the open-source Android Emulator, made from public source in its own repository, **[thabiphone-engine](https://github.com/Mphoola/thabiphone-engine)**. Two changes there are for ThabiPhone, both proven on macOS: Android starts about four seconds sooner, and the space of files you delete in Android returns to the Mac.
 - **Android** is not part of ThabiPhone. It comes from Google, after you have accepted Google's licence.
 
 More in [Architecture](docs/architecture.md) and [Virtualization](docs/virtualization.md).
@@ -138,22 +170,24 @@ ThabiPhone 0.1.7 on a MacBook Air M2 with 8 GB, on battery, with a desktop phone
 | Memory of the engine after a quick start | 2.8 GB | 6 |
 | Late pictures, in an app that moves all the time | 0 of about 450 | 1 |
 
-These are the results of one computer and one kind of phone. The method, every run and earlier versions are in [Performance](docs/performance.md), along with a comparison of the engine with Google's emulator.
+These are the results of one Mac and one kind of phone. Nothing has been measured on an ordinary Windows computer yet. The method, every run and earlier versions are in [Performance](docs/performance.md), along with a comparison of the engine with Google's emulator.
 
 ## Known limits
 
 - **Not every app runs.** Apps can ask Google whether a phone is genuine. Some banking apps and games refuse to run on any emulator.
-- **64-bit ARM apps only.** Apps with only 32-bit or Intel code cannot be installed.
+- **On a Mac, 64-bit ARM apps only.** Apps with only 32-bit or Intel code cannot be installed. On Windows, Google's Android with the Play Store also runs apps made for ARM, but Android without Google does not.
 - **Little experience with games.** Games that need Vulkan do not run unless you switch Vulkan on for the phone.
 - **One phone at a time.** You can create several, but only one runs.
 - **Android sees one camera,** at the back.
 - **Android 14 and 17 only.** Android 17 needs 3 GB of memory and an image that Android Studio has installed.
 
+- **Windows is new.** Apart from what is listed under [Features](#features), sound, speed and full screen are not proven there. [Windows](docs/windows.md) has the details.
+
 See [Compatibility](docs/compatibility.md) for what was tested and what was not.
 
 ## Build from source
 
-You need the Xcode Command Line Tools, Node.js 22.12 or later, Rust 1.95 or later, and the packages of the engine and adb. [Development](docs/development.md) explains where they go, and lists all tests and options.
+On a Mac you need the Xcode Command Line Tools, Node.js 22.12 or later, Rust 1.95 or later, and the packages of the engine and adb. [Development](docs/development.md) explains where they go, and lists all tests and options.
 
 ```bash
 npm install
@@ -161,6 +195,8 @@ npm run engine      # checks and prepares the engine and adb
 npm run home        # builds the small home app that runs in Android
 npm run installer   # writes ThabiPhone.app and a .dmg
 ```
+
+For Windows, [the workflow](.github/workflows/windows.yml) shows every step, from the engine to the installer.
 
 To run and check the project while you work on it:
 
@@ -183,7 +219,7 @@ npm run test:rust   # Rust
 
 ## Roadmap
 
-- Windows, with its own engine for Intel and AMD processors. Not started
+- Windows on ordinary computers: tried, measured, and with the features that only macOS has so far
 - Several phones at once
 - Key mapping for games
 - Vulkan for all phones
