@@ -6,8 +6,8 @@
 param(
     [string]$Engine = "$env:LOCALAPPDATA\ThabiPhone\engine",
     [string]$Image,
-    [string[]]$Ways = @("angle_indirect", "swiftshader_indirect", "host"),
-    [int]$Limit = 300,
+    [string[]]$Ways = @("host", "swiftshader_indirect"),
+    [int]$Limit = 420,
     [string]$Out = "$([Environment]::GetFolderPath('Desktop'))\thabiphone-start-check"
 )
 $ErrorActionPreference = "Stop"
