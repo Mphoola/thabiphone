@@ -1,62 +1,86 @@
-name: Start check
+name: Save and continue
 on:
   push:
     branches: [windows-probe]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: start-check
   cancel-in-progress: true
+env:
+  IMAGE_URL: https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
+  IMAGE_SHA1: 5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1
 jobs:
-  start:
+  saved:
     strategy:
       fail-fast: false
       matrix:
-        part: [time-1, time-2, time-3, kernel]
-    runs-on: windows-2022
-    timeout-minutes: 30
+        engine: [old, new]
+        machine: [windows-2022, windows-2025]
+        copy: [1, 2, 3]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Get both engines and Android
+          path: probe
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: windows
+          path: app
+      - name: Bring the app to the top
+        shell: bash
+        run: |
+          cp probe/scripts/saved.rs app/src-tauri/tests/saved.rs
+          shopt -s dotglob
+          mv app/* .
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-android-tools
+      - name: Collect adb
+        shell: msys2 {0}
+        run: bash scripts/adb-windows.sh adb
+      - name: Get the engine package
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL -o image.zip https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
-          echo "5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1  image.zip" | sha1sum -c
-          mkdir -p images
-          "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C images
-          for engine in old:51962270141 new:52124976670; do
-            name=${engine%%:*}
-            gh run download "${engine##*:}" -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D "package-$name"
-            mkdir -p "$name/platforms" "$name/platform-tools"
-            "$SYSTEMROOT/System32/tar.exe" -xf package-$name/sdk-repo-windows-emulator-[0-9]*.zip -C "$name"
+          gh run download ${{ matrix.engine == 'old' && '52125327135' || '52148398725' }} -R Mphoola/thabiphone -n engine -D package
+          gh run download 52148398725 -R Mphoola/thabiphone -n home -D src-tauri
+      - name: Get the engine and Android
+        shell: bash
+        run: |
+          curl -fsSL -o image.zip "$IMAGE_URL"
+          echo "$IMAGE_SHA1  image.zip" | sha1sum -c
+          images="$(cygpath "$LOCALAPPDATA")/Android/Sdk/system-images/android-34/default"
+          mkdir -p "$images"
+          "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C "$(cygpath -w "$images")" && rm image.zip
+          echo "THABIPHONE_TEST_IMAGE=$(cygpath -w "$images/x86_64")" >> "$GITHUB_ENV"
+          node scripts/engine-windows.js package/engine.zip "$(cut -d' ' -f1 package/ENGINE_SHA256)" adb
+      - name: Ask the engine about this machine
+        shell: bash
+        run: |
+          powershell -c "(Get-CimInstance Win32_Processor).Name"
+          src-tauri/engine/emulator/emulator.exe -accel-check || true
+          cd /tmp && "$GITHUB_WORKSPACE/src-tauri/engine/platform-tools/adb.exe" version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm ci && npm run build
+        shell: bash
+      - name: Save it and go on, three times
+        shell: bash
+        env:
+          THABIPHONE_GPU: swiftshader_indirect
+        run: |
+          failed=0
+          for turn in 1 2 3; do
+            echo "TURN $turn ${{ matrix.engine }}"
+            cargo test --manifest-path src-tauri/Cargo.toml --test saved -- --ignored --nocapture || failed=1
           done
-      # Both engines on the same machine, in turns.
-      - name: Compare the start times
-        if: matrix.part != 'kernel'
-        shell: powershell
-        run: |
-          $check = [scriptblock]::Create((Get-Content -Raw scripts/start-check.ps1))
-          foreach ($turn in 1, 2) { foreach ($name in "old", "new") {
-            "######## $name $turn"
-            & $check -Engine "$PWD\$name" -Image "$PWD\images\x86_64" -Ways swiftshader_indirect -Limit 300 -NoKernel -Out "$PWD\out-$name-$turn"
-          } }
-          "==== results"; foreach ($folder in Get-ChildItem out-* -Directory) { "$($folder.Name) $(Get-Content "$folder\result.txt" -Tail 1)" }
-      - name: Look at the clock and DirectX
-        if: matrix.part == 'kernel'
-        shell: powershell
-        run: |
-          $check = [scriptblock]::Create((Get-Content -Raw scripts/start-check.ps1))
-          & $check -Engine "$PWD\old" -Image "$PWD\images\x86_64" -Ways swiftshader_indirect -Limit 300 -Out "$PWD\out-old"
-          & $check -Engine "$PWD\new" -Image "$PWD\images\x86_64" -Ways swiftshader_indirect, angle_indirect -Limit 300 -Out "$PWD\out-new"
-          foreach ($folder in "out-old", "out-new") { foreach ($log in Get-ChildItem "$folder\*-engine.txt") {
-            "==== $folder $($log.Name)"
-            Get-Content $log | Select-String -Pattern 'tsc|clocksource|hpet|Graphics|gles|angle|swiftshader|renderer|ERROR|FATAL|Boot completed' | Select-Object -First 70
-            "---- end"; Get-Content $log -Tail 8
-          } }
-          "==== errors"; Get-Content out-new\*angle*-errors.txt -Tail 30
-          "==== android"; Get-Content out-new\*angle*-android.txt -ErrorAction SilentlyContinue | Select-String 'RenderEngine|SurfaceFlinger|EGL|GLES|FATAL|signal' | Select-Object -First 40
-          "==== results"; Get-Content out-old\result.txt, out-new\result.txt
+          exit $failed
