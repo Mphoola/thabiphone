@@ -247,9 +247,11 @@ mod tests {
         assert_eq!(info.total_memory_bytes.to_string(), sysctl("hw.memsize"));
         assert_eq!(info.cpu_cores.to_string(), sysctl("hw.physicalcpu"));
         assert_eq!(info.os_version, sysctl("kern.osproductversion"));
+        // A Mac that is a virtual machine itself may not have this value.
+        let hypervisor = sysctl("kern.hv_support");
         assert_eq!(
             info.hypervisor.available,
-            Some(sysctl("kern.hv_support") == "1")
+            (!hypervisor.is_empty()).then_some(hypervisor == "1")
         );
     }
 }
