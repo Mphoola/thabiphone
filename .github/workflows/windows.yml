@@ -12,33 +12,51 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: [swiftshader_indirect, 'swiftshader_indirect|-GLESDynamicVersion', angle_indirect]
+        part: [time-1, time-2, time-3, kernel]
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Get the engine and Android
+      - name: Get both engines and Android
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 51962270141 -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D package
           curl -fsSL -o image.zip https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
           echo "5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1  image.zip" | sha1sum -c
-          mkdir -p engine images
-          "$SYSTEMROOT/System32/tar.exe" -xf package/sdk-repo-windows-emulator-[0-9]*.zip -C engine
+          mkdir -p images
           "$SYSTEMROOT/System32/tar.exe" -xf image.zip -C images
-          mkdir -p engine/platforms engine/platform-tools
-          ls engine engine/emulator/lib64 engine/emulator/lib64/gles_angle images
-      # As a person runs it: the text goes to PowerShell 5, not the file.
-      - name: Check
+          for engine in old:51962270141 new:52124976670; do
+            name=${engine%%:*}
+            gh run download "${engine##*:}" -R Mphoola/thabiphone-engine -n engine-windows-x86_64 -D "package-$name"
+            mkdir -p "$name/platforms" "$name/platform-tools"
+            "$SYSTEMROOT/System32/tar.exe" -xf package-$name/sdk-repo-windows-emulator-[0-9]*.zip -C "$name"
+          done
+      # Both engines on the same machine, in turns.
+      - name: Compare the start times
+        if: matrix.part != 'kernel'
         shell: powershell
         run: |
-          & ([scriptblock]::Create((Get-Content -Raw scripts/start-check.ps1))) -Engine "$PWD\engine" -Image "$PWD\images\x86_64" -Ways "${{ matrix.way }}" -Limit 300 -Out "$PWD\out"
-          Get-ChildItem out | Format-Table Name, Length
-          Get-Content out\*-engine.txt | Select-String -NotMatch '^\s*$' | Select-Object -First 90
-          "==== end of the engine"; Get-Content out\*-engine.txt -Tail 40
-          "==== errors"; Get-Content out\*-errors.txt -Tail 30
-          "==== android"; Get-Content out\*-android.txt -ErrorAction SilentlyContinue | Select-String 'RenderEngine|SurfaceFlinger|EGL|GLES|FATAL|crash|signal|died' | Select-Object -First 80
+          $check = [scriptblock]::Create((Get-Content -Raw scripts/start-check.ps1))
+          foreach ($turn in 1, 2) { foreach ($name in "old", "new") {
+            "######## $name $turn"
+            & $check -Engine "$PWD\$name" -Image "$PWD\images\x86_64" -Ways swiftshader_indirect -Limit 300 -NoKernel -Out "$PWD\out-$name-$turn"
+          } }
+          "==== results"; foreach ($folder in Get-ChildItem out-* -Directory) { "$($folder.Name) $(Get-Content "$folder\result.txt" -Tail 1)" }
+      - name: Look at the clock and DirectX
+        if: matrix.part == 'kernel'
+        shell: powershell
+        run: |
+          $check = [scriptblock]::Create((Get-Content -Raw scripts/start-check.ps1))
+          & $check -Engine "$PWD\old" -Image "$PWD\images\x86_64" -Ways swiftshader_indirect -Limit 300 -Out "$PWD\out-old"
+          & $check -Engine "$PWD\new" -Image "$PWD\images\x86_64" -Ways swiftshader_indirect, angle_indirect -Limit 300 -Out "$PWD\out-new"
+          foreach ($folder in "out-old", "out-new") { foreach ($log in Get-ChildItem "$folder\*-engine.txt") {
+            "==== $folder $($log.Name)"
+            Get-Content $log | Select-String -Pattern 'tsc|clocksource|hpet|Graphics|gles|angle|swiftshader|renderer|ERROR|FATAL|Boot completed' | Select-Object -First 70
+            "---- end"; Get-Content $log -Tail 8
+          } }
+          "==== errors"; Get-Content out-new\*angle*-errors.txt -Tail 30
+          "==== android"; Get-Content out-new\*angle*-android.txt -ErrorAction SilentlyContinue | Select-String 'RenderEngine|SurfaceFlinger|EGL|GLES|FATAL|signal' | Select-Object -First 40
+          "==== results"; Get-Content out-old\result.txt, out-new\result.txt

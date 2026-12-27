@@ -8,6 +8,8 @@ param(
     [string]$Image,
     [string[]]$Ways = @("host", "swiftshader_indirect"),
     [int]$Limit = 420,
+    # Leaves the slow kernel console out, for fair times.
+    [switch]$NoKernel,
     [string]$Out = "$([Environment]::GetFolderPath('Desktop'))\thabiphone-start-check"
 )
 $ErrorActionPreference = "Stop"
@@ -78,7 +80,7 @@ foreach ($way in $Ways) {
     $log = "$Out\$name-engine.txt"
     Write-Host "`n$number of $($Ways.Count): $way (up to $([int]($Limit / 60)) minutes)"
     $options = "-avd thabiphone -accel on -gpu $mode -feature $features -no-window -no-boot-anim -no-metrics " +
-        "-no-snapshot-load -no-snapshot-save -lowram -port 5596 -show-kernel " +
+        "-no-snapshot-load -no-snapshot-save -lowram -port 5596 $(if (-not $NoKernel) { '-show-kernel' }) " +
         "-logcat *:W -logcat-output `"$Out\$name-android.txt`""
     $begin = Get-Date
     $process = Start-Process "$Engine\emulator\emulator.exe" -ArgumentList $options -PassThru -NoNewWindow `
