@@ -4,6 +4,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import SplashScreen from "./SplashScreen.vue";
 
 const LONG = 12_000;
+const VERY_LONG = 150_000;
 
 // Says what is going on while there is no picture of Android.
 const props = defineProps({
@@ -31,17 +32,23 @@ const leaving = computed(() => ["stopping", "restarting"].includes(props.status)
 const starting = computed(() => ["starting", "running"].includes(props.status));
 // Most starts are over before anybody wonders. Only a long one says more.
 const slow = ref(false);
-let timer;
+const stuck = ref(false);
+let timers = [];
 watch(
   starting,
   (now) => {
-    clearTimeout(timer);
-    slow.value = false;
-    if (now) timer = setTimeout(() => (slow.value = true), LONG);
+    timers.forEach(clearTimeout);
+    timers = [];
+    slow.value = stuck.value = false;
+    if (!now) return;
+    timers = [
+      setTimeout(() => (slow.value = true), LONG),
+      setTimeout(() => (stuck.value = true), VERY_LONG),
+    ];
   },
   { immediate: true },
 );
-onUnmounted(() => clearTimeout(timer));
+onUnmounted(() => timers.forEach(clearTimeout));
 const ended = computed(() => ["stopped", "failed"].includes(props.status));
 </script>
 
@@ -63,7 +70,18 @@ const ended = computed(() => ["stopped", "failed"].includes(props.status));
       Setting up Android for its new shape. This happens only once.
     </template>
     <template v-else-if="starting">
-      <template v-if="slow">Android starts from the beginning. This can take a minute.</template>
+      <template v-if="stuck && status === 'running'">
+        Android runs, but its picture has not come. Close ThabiPhone and open it again.
+        <button @click="$emit('devices')">Devices and settings</button>
+      </template>
+      <template v-else-if="stuck">
+        Android needs longer than usual. If it cannot start, ThabiPhone says so after 10 minutes.
+      </template>
+      <template v-else-if="slow">Android starts from the beginning. This can take a minute.
+        <template v-if="device?.processorDraws">
+          This computer's graphics chip is too old for Android, so the processor draws. It works, but slower.
+        </template>
+      </template>
       <span v-else class="unseen">{{ device?.name ?? "Android" }} is starting</span>
     </template>
     <template v-else-if="ended">

@@ -3,6 +3,7 @@ import { computed, onMounted, useTemplateRef } from "vue";
 
 import EmptyState from "../components/common/EmptyState.vue";
 import ErrorNotice from "../components/common/ErrorNotice.vue";
+import VirtualizationHelp from "../components/common/VirtualizationHelp.vue";
 import DeviceDialog from "../components/devices/DeviceDialog.vue";
 import DeviceItem from "../components/devices/DeviceItem.vue";
 import ResourceMonitor from "../components/monitoring/ResourceMonitor.vue";
@@ -34,7 +35,12 @@ onMounted(images.load);
     The part of ThabiPhone that runs Android is missing. Install ThabiPhone again.
   </EmptyState>
   <EmptyState v-else-if="platform.engine?.state === 'noAcceleration'" title="Android cannot run here">
-    {{ platform.engine.name }} is installed, but hardware acceleration is not available.
+    <VirtualizationHelp
+      v-if="platform.info?.hypervisor.obstacle"
+      :obstacle="platform.info.hypervisor.obstacle"
+      @retry="platform.load"
+    />
+    <template v-else>{{ platform.engine.name }} is installed, but hardware acceleration is not available.</template>
   </EmptyState>
 
   <template v-if="loaded">

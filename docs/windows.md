@@ -37,7 +37,29 @@ Not part of the first version, because their code exists only for macOS: drawing
 
 - Real Android 14 started on GitHub's Windows machines on 25 December 2026, in 93 and 131 seconds without a graphics chip. That says nothing about a real computer.
 - `windows-2022` with an AMD processor refuses the virtual machine (`WHPX: Failed to setup partition, hr=c0350005`), because the engine switches XSAVE off before Windows 11. Intel processors there and `windows-2025` accept it. Engine patch `0003-keep-xsave-on-windows-server-2022.patch` leaves XSAVE on for that version. Windows 10 still runs with XSAVE off, as in Google's own source, and is not tried yet.
+- The engine set the processor's clock (TSC) again and again while Android ran. Android then found the processors apart ("TSC warp") and read the slow HPET instead. Engine patch `0004-keep-the-processors-clock-steady.patch` repairs that. Both engines on the same GitHub machines on 27 December 2026, with the processor drawing, two starts each: Intel Xeon 8573C 115 and 112 s before, 72 and 72 s after. AMD EPYC 9V74, two machines: 74 to 77 s before, 73 to 78 s after. Android does not use this clock on AMD at all, because it is not told there that the clock is constant. That is open.
+- A continued Android could freeze: Android's kernel reported "Possible timer handling issue on cpu=0", adb stayed offline, or Android did not shut down. The saved state lacked an interrupt that the engine had handed to a virtual processor and Android had not taken yet. Engine patch `0006-save-an-interrupt-that-is-on-its-way.patch` repairs that. On 27 December 2026, on 12 GitHub machines, with timers that end all the time on both processors: 118 of 194 continued starts froze before, 0 of 700 after. In the ordinary test `saved` it was 3 of 36 before.
+- Open: in the same test the engine ended by itself while saving, or did not save, 3 times in 894, with the old and the new engine (`0xc0000005` once). The next start is then a full one.
+- DirectX instead of OpenGL (`-gpu angle_indirect`, engine patch `0005-let-angle-draw-on-windows.patch`) is not usable yet: with Microsoft's software driver the engine ended by itself after 87 s, while Android started. The cause is open, and it was never tried with a real graphics chip. ThabiPhone does not use it.
 - On Windows `emulator.exe` starts the real engine as a second process. ThabiPhone finds its number in the engine's own description, and ends both together.
+
+## Plan: Android runs from the first installation
+
+Android needs the feature "Windows Hypervisor Platform", which most computers have switched off. BlueStacks most likely runs there because it installs a driver of its own. ThabiPhone takes Microsoft's way: a driver would have to be signed and could stop the whole computer, and Google's ends on 31 December 2026.
+
+| | Step | State |
+| --- | --- | --- |
+| 1 | The installer looks whether Windows is ready. If it is, it asks nothing | Built |
+| 2 | If the feature is off, the installer asks once, Windows asks for the administrator's permission, and the last page offers the one restart. "No" still installs ThabiPhone | Built |
+| 3 | ThabiPhone has the same button, for people who said no or switched it off later | Built |
+| 4 | One message for each cause: the feature is off, a restart is missing, virtualization is off in the BIOS or UEFI settings | Built |
+| 5 | `scripts/installer-check.ps1` goes through the installer on GitHub's machine | With each change |
+| 6 | An ordinary computer with Windows 10 or 11 | First try on 27 December 2026: installing and switching on worked, with one restart too many. Android did not appear, because the graphics chip of 2011 (Intel HD Graphics 2000) has only OpenGL ES 2 for it and SurfaceFlinger ended again and again. With the processor drawing it started; in ThabiPhone since 0.1.14, not tried there yet |
+
+- `platform/virtualization_windows.rs` decides and switches. The installer (`src-tauri/installer/hooks.nsh`) asks it through `thabiphone.exe --virtualization` and `--switch-on-virtualization`, so there is one place for this.
+- The installer and ThabiPhone run without an administrator's rights. Only Windows' own `dism.exe` gets them.
+- No app can change the BIOS setting. ThabiPhone switches the feature on first and then restarts into the settings (`shutdown /r /fw`), so one restart is enough. Computers without UEFI cannot open them that way, and ThabiPhone then says which keys do.
+- If the feature is on and the computer has restarted, but the message stays, another program may have told Windows not to start its hypervisor. An administrator can undo that with `bcdedit /set hypervisorlaunchtype auto` and a restart. ThabiPhone does not change the way Windows starts by itself.
 
 ## Going on
 

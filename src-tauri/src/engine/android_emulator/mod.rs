@@ -112,6 +112,9 @@ impl VirtualizationBackend for AndroidEmulator {
         if platform::hypervisor_available() == Some(true) {
             return Ok(());
         }
+        if let Some(obstacle) = platform::virtualization::obstacle() {
+            return Err(EmulatorError::Virtualization(obstacle));
+        }
         self.sdk.acceleration().await.map(drop)
     }
 
@@ -156,6 +159,10 @@ impl VirtualizationBackend for AndroidEmulator {
 
     async fn has_saved_state(&self, device_folder: &Path) -> bool {
         snapshot::exists(device_folder)
+    }
+
+    fn draws_with_processor(&self, device_folder: &Path) -> bool {
+        avd::draws_with_processor(&self.sdk, device_folder)
     }
 
     async fn start_failure(&self, id: &DeviceId) -> Option<String> {

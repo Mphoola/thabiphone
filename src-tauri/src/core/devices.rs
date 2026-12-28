@@ -45,6 +45,8 @@ pub struct DeviceView {
     pub storage_bytes: Option<u64>,
     /// Whether the next start continues where Android was.
     pub saved: bool,
+    /// The graphics chip is too old for Android, so the processor draws.
+    pub processor_draws: bool,
     /// Why the device cannot start, or why it ended.
     pub problem: Option<String>,
     /// The engine refuses it, or its Android is not on this computer. It stays
@@ -363,6 +365,8 @@ impl AppState {
         }
         Ok(DeviceView {
             size: [width, height],
+            processor_draws: engine
+                .is_some_and(|engine| engine.draws_with_processor(&self.device_folder(&profile.id))),
             unusable,
             problem: problem.or_else(|| {
                 (status == DeviceStatus::Failed).then(|| {

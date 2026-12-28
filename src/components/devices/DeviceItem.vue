@@ -40,6 +40,9 @@ const canStop = computed(() => ["starting", "running", "paused"].includes(status
           {{ formatBytes(device.storageBytes) }} on disk</template>
       </p>
       <p v-if="ended && device.saved">Saved. Android continues where you left it.</p>
+      <p v-if="device.processorDraws">
+        This computer's graphics chip is too old for Android, so the processor draws. Android works, but slower.
+      </p>
       <p v-if="device.problem" class="problem">{{ device.problem }}</p>
     </div>
     <p class="status" :data-status="status" role="status">{{ formatStatus(status) }}</p>

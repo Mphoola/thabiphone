@@ -24,7 +24,9 @@ pub const NAME: &str = "thabiphone";
 pub const MARKER: &str = "saved-state";
 /// It writes as much as Android uses of its memory.
 const SAVE_LIMIT: Duration = Duration::from_secs(60);
-const ADB_LIMIT: Duration = Duration::from_secs(10);
+pub const ADB_LIMIT: Duration = Duration::from_secs(10);
+/// A slow computer can need longer than anybody should wait for the screen.
+pub const LATE_ADB_LIMIT: Duration = Duration::from_secs(120);
 
 pub fn exists(device_folder: &Path) -> bool {
     device_folder.join(MARKER).is_file()
@@ -79,14 +81,17 @@ pub async fn end(adb: &Path, console_port: u16) -> Result<(), EmulatorError> {
 
 /// Returns once adb reaches Android again. The screen works without adb, so a
 /// failure is only noted.
-pub async fn wait_for_adb(adb: &Path, console_port: u16) {
+pub async fn wait_for_adb(adb: &Path, console_port: u16, limit: Duration) -> bool {
     let answer = Command::new(adb)
         .args(["-s", &format!("emulator-{console_port}"), "wait-for-device"])
         .kill_on_drop(true)
         .output();
-    match timeout(ADB_LIMIT, answer).await {
-        Ok(Ok(output)) if output.status.success() => {}
-        result => tracing::warn!(?result, "adb does not reach the continued Android yet"),
+    match timeout(limit, answer).await {
+        Ok(Ok(output)) if output.status.success() => true,
+        result => {
+            tracing::warn!(?result, "adb does not reach the continued Android yet");
+            false
+        }
     }
 }
 

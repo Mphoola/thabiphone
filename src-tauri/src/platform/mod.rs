@@ -10,6 +10,7 @@ pub mod picture;
 #[path = "quitting_macos.rs"]
 pub mod quitting;
 pub mod recorder;
+pub mod virtualization;
 pub mod watching;
 
 use std::path::Path;
@@ -129,6 +130,18 @@ pub fn use_economical_cores(process: u32, on: bool) -> std::io::Result<()> {
     host::use_economical_cores(process, on)
 }
 
+/// Restarts the computer as the Start menu does: an app with unsaved work can
+/// still hold it back.
+pub fn restart_computer() -> std::io::Result<()> {
+    if !cfg!(windows) {
+        return Err(std::io::ErrorKind::Unsupported.into());
+    }
+    std::process::Command::new("shutdown")
+        .args(["/r", "/t", "0"])
+        .spawn()
+        .map(drop)
+}
+
 /// Counts Android's memory once.
 pub fn memory_of_engine(process: u32) -> Option<u64> {
     host::memory_of_engine(process)
@@ -156,6 +169,8 @@ pub struct Hypervisor {
     pub name: &'static str,
     /// `None` when ThabiPhone could not find out.
     pub available: Option<bool>,
+    /// What the person can do when it is not available.
+    pub obstacle: Option<virtualization::Obstacle>,
 }
 
 impl PlatformInfo {
@@ -185,6 +200,7 @@ impl PlatformInfo {
             hypervisor: Hypervisor {
                 name: host::HYPERVISOR,
                 available: host::hypervisor_available(),
+                obstacle: virtualization::obstacle(),
             },
         })
     }

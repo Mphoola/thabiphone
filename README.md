@@ -136,12 +136,14 @@ Your apps and files need more space.
 
 The test installer is made on GitHub with each change.
 
-1. Switch on **Windows Hypervisor Platform**, once: open the Start menu, search for **Turn Windows features on or off**, tick it, choose OK and restart.
-2. Sign in to GitHub, which only gives these files to people who are signed in. Open the [Windows builds](https://github.com/Mphoola/thabiphone/actions/workflows/windows.yml?query=is%3Asuccess), choose the newest one, and download **ThabiPhone-Windows-test** at the bottom of its page.
-3. Extract the zip file and open the installer in it.
-4. The installer is not signed, so Windows can warn about an unknown publisher. If you trust it, choose **More info > Run anyway**.
+1. Sign in to GitHub, which only gives these files to people who are signed in. Open the [Windows builds](https://github.com/Mphoola/thabiphone/actions/workflows/windows.yml?query=is%3Asuccess), choose the newest one, and download **ThabiPhone-Windows-test** at the bottom of its page.
+2. Extract the zip file and open the installer in it.
+3. The installer is not signed, so Windows can warn about an unknown publisher. If you trust it, choose **More info > Run anyway**.
+4. Android needs **Windows Hypervisor Platform**, a part of Windows that is usually off. The installer offers to switch it on: choose **Yes**, allow it when Windows asks, and restart the computer once. If it is on already, you are not asked.
 
-If ThabiPhone says that Android cannot run on this computer, look in **Task Manager > Performance > CPU**. Virtualization has to be enabled there. If it is not, it is switched on in the computer's BIOS or UEFI settings.
+BlueStacks before version 5.20 can have trouble with that feature, so update it first. You can switch the feature off again under **Turn Windows features on or off** in the Start menu.
+
+If ThabiPhone says that virtualization is switched off, look in **Task Manager > Performance > CPU**. It is switched on in the computer's BIOS or UEFI settings, often under the name Intel Virtualization Technology or SVM Mode.
 
 Keep nothing important in a phone of the test version: a later installer may not be able to go on with it.
 

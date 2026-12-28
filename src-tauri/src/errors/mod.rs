@@ -6,6 +6,7 @@
 use serde::ser::{Serialize, SerializeStruct, Serializer};
 
 use crate::device::DeviceStatus;
+use crate::platform::virtualization::Obstacle;
 
 #[derive(Debug, thiserror::Error)]
 pub enum EmulatorError {
@@ -31,6 +32,13 @@ pub enum EmulatorError {
 
     #[error("Android needs hardware acceleration, which is not available: {0}")]
     AccelerationUnavailable(String),
+
+    #[error("{}", .0.text())]
+    Virtualization(Obstacle),
+
+    /// Windows' own reason.
+    #[error("Windows could not do it: {0}")]
+    Windows(std::io::Error),
 
     #[error("Another Android device is already running. Stop it first.")]
     EngineBusy,
@@ -189,6 +197,8 @@ impl EmulatorError {
             Self::Platform(_) => "platform",
             Self::Engine(_) => "engine",
             Self::AccelerationUnavailable(_) => "acceleration_unavailable",
+            Self::Virtualization(obstacle) => obstacle.code(),
+            Self::Windows(_) => "windows",
             Self::EngineBusy => "engine_busy",
             Self::DeviceNotRunning => "device_not_running",
             Self::EngineNotFound => "engine_not_found",

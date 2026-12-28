@@ -63,12 +63,41 @@ fn image_folder(sdk: &Sdk, folder: &Path) -> String {
     format!("{path}/")
 }
 
-/// The computer's own graphics chip. Only a debug build can choose another way,
-/// for machines without a chip that run the tests.
-pub fn graphics() -> String {
+/// Who draws Android's screen: the computer's own graphics chip, or the processor
+/// where that chip cannot. Only a debug build can choose another way.
+pub fn graphics(sdk: &Sdk, device_folder: &Path) -> String {
     let chosen = std::env::var("THABIPHONE_GPU").ok();
     let chosen = chosen.filter(|_| cfg!(debug_assertions));
-    chosen.unwrap_or_else(|| "host".into())
+    let way = if draws_with_processor(sdk, device_folder) {
+        "swiftshader_indirect"
+    } else {
+        "host"
+    };
+    chosen.unwrap_or_else(|| way.into())
+}
+
+/// Written when the engine has found that the graphics chip is not enough.
+const PROCESSOR_DRAWS: &str = "processor-draws";
+
+/// Holds for one engine only, because the next one may know another way.
+pub fn draws_with_processor(sdk: &Sdk, device_folder: &Path) -> bool {
+    cfg!(windows)
+        && std::fs::read_to_string(device_folder.join(PROCESSOR_DRAWS))
+            .is_ok_and(|engine| engine_name(sdk).is_ok_and(|now| engine == now))
+}
+
+pub fn let_processor_draw(sdk: &Sdk, device_folder: &Path) -> Result<(), EmulatorError> {
+    let path = device_folder.join(PROCESSOR_DRAWS);
+    std::fs::write(&path, engine_name(sdk)?)
+        .map_err(EmulatorError::io(format!("Writing {}", path.display())))
+}
+
+fn engine_name(sdk: &Sdk) -> Result<String, EmulatorError> {
+    Ok(format!(
+        "{} {}",
+        sdk.emulator_version()?,
+        sdk.emulator_build()?
+    ))
 }
 
 /// The device's virtual hardware.
@@ -99,7 +128,7 @@ pub fn definition(sdk: &Sdk, config: &LaunchConfig) -> Result<String, EmulatorEr
         ("hw.lcd.density", config.display_density.to_string()),
         ("hw.lcd.vsync", config.frame_rate.to_string()),
         ("hw.gpu.enabled", "yes".to_owned()),
-        ("hw.gpu.mode", graphics()),
+        ("hw.gpu.mode", graphics(sdk, &config.device_folder)),
         ("hw.keyboard", "yes".to_owned()),
         // Unused hardware costs memory and, for the camera and microphone,
         // would make macOS ask the user for permission.

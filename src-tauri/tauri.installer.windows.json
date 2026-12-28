@@ -1,6 +1,7 @@
 {
   "bundle": {
     "targets": ["nsis"],
-    "resources": { "engine": "engine", "home.apk": "home.apk", "photos": "photos" }
+    "resources": { "engine": "engine", "home.apk": "home.apk", "photos": "photos" },
+    "windows": { "nsis": { "installerHooks": "installer/hooks.nsh" } }
   }
 }

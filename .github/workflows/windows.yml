@@ -7,11 +7,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows
+  group: windows-${{ github.ref }}
   cancel-in-progress: true
 env:
   # The run of thabiphone-engine that built the engine.
-  ENGINE_RUN: 51962270141
+  ENGINE_RUN: 52156102176
   IMAGE_URL: https://dl.google.com/android/repository/sys-img/android/x86_64-34_r04.zip
   IMAGE_SHA1: 5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1
 jobs:
@@ -132,7 +132,11 @@ jobs:
         env:
           # This machine has no graphics chip.
           THABIPHONE_GPU: swiftshader_indirect
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture --test-threads=1
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture --test-threads=1 --skip the_processor_draws
+      - name: Start it without a usable graphics chip
+        if: always()
+        shell: bash
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test boot -- --ignored --nocapture the_processor_draws
       - name: Use its screen
         if: always()
         shell: bash
@@ -216,6 +220,13 @@ jobs:
           "PICTURE " + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/seen/small.jpg"))
           Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter "thabiphone*.log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 60; Copy-Item $_ seen }
           if ($process.HasExited) { throw "ThabiPhone ended by itself: $($process.ExitCode)" }
+      - name: Install it on a computer without the Windows feature
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
+          Get-Process thabiphone -ErrorAction SilentlyContinue | Stop-Process -Force
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe
+          ./scripts/installer-check.ps1 -Setup $setup.FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

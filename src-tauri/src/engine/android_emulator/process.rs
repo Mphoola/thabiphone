@@ -28,7 +28,9 @@ use crate::platform;
 /// next one for adb. The adb of other tools looks for emulators up to 5585, so
 /// it does not find ThabiPhone's.
 const CONSOLE_PORTS: std::ops::RangeInclusive<u16> = 5586..=5682;
-const BOOT_LIMIT: Duration = Duration::from_secs(300);
+/// A slow computer needs two minutes for the first start. After this, Android
+/// will not come any more, and waiting on would only hide that.
+const BOOT_LIMIT: Duration = Duration::from_secs(600);
 const END_LIMIT: Duration = Duration::from_secs(15);
 const STOP_LIMIT: Duration = Duration::from_secs(60);
 /// Continuing from a saved state is a matter of seconds, or it failed.
@@ -72,8 +74,8 @@ pub struct Device {
     kill: mpsc::Sender<()>,
     folder: PathBuf,
     start_failure: Arc<OnceLock<String>>,
-    /// What a saved state of this device needs to be used again.
-    conditions: String,
+    sdk: Sdk,
+    config: LaunchConfig,
 }
 
 impl Device {
@@ -128,7 +130,8 @@ impl Device {
             kill: kill.clone(),
             folder: config.device_folder.clone(),
             start_failure: start_failure.clone(),
-            conditions,
+            sdk: sdk.clone(),
+            config: config.clone(),
         };
         let watcher = Watcher {
             launcher,
@@ -322,7 +325,9 @@ impl Device {
             let _ = android.light_up().await;
             return Err(error);
         }
-        snapshot::keep(&self.folder, &self.conditions)?;
+        // Asked now, because the start can have changed who draws.
+        let conditions = snapshot::conditions(&self.sdk, &self.config)?;
+        snapshot::keep(&self.folder, &conditions)?;
         let seconds = begin.elapsed().as_secs_f32();
         tracing::info!(seconds, "Android saved");
 
@@ -421,8 +426,15 @@ impl Launcher {
     fn spawn(&self, continues: bool) -> Result<Child, EmulatorError> {
         let Self { sdk, config, .. } = self;
         avd::write(sdk, config)?;
+        let graphics = avd::graphics(sdk, &config.device_folder);
         maker::record(&config.device_folder, &sdk.emulator_version()?)?;
         let path = config.device_folder.join(log::FILE);
+        // Explains a start that failed, when the person has started again.
+        if let Err(error) = std::fs::rename(&path, config.device_folder.join(log::PREVIOUS))
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!(%error, "the last engine log is not kept");
+        }
         let log = std::fs::File::create(&path)
             .map_err(EmulatorError::io(format!("Creating {}", path.display())))?;
         let errors = log
@@ -432,7 +444,7 @@ impl Launcher {
         Command::new(sdk.emulator())
             .args(["-avd", avd::NAME])
             // `-accel on` makes the emulator refuse to start without a hypervisor.
-            .args(["-accel", "on", "-gpu", &avd::graphics()])
+            .args(["-accel", "on", "-gpu", &graphics])
             .args(["-feature", features(config.vulkan)])
             .args(["-no-window", "-no-boot-anim", "-no-metrics"])
             .args(snapshot_options(continues))
@@ -522,6 +534,21 @@ impl Watcher {
             }
         }
 
+        // Nobody has seen anything of this start yet, so it begins again.
+        if self.status() == DeviceStatus::Starting && !self.ending() && self.chip_failed() {
+            tracing::warn!("the graphics chip is not enough for Android, so the processor draws");
+            let launched = SystemTime::now();
+            match self.launcher.spawn(false) {
+                Ok(child) => {
+                    let mut run = self.run.lock().await;
+                    (run.process, run.launched) = (child.id(), launched);
+                    drop(run);
+                    exit = self.run(child, &mut kill, BOOT_LIMIT).await;
+                }
+                Err(error) => tracing::error!(%error, "the engine did not start again"),
+            }
+        }
+
         // An exit nobody asked for is a failure, whatever the exit code says.
         let expected = self.status() == DeviceStatus::Stopping || self.ending();
         let last = if expected {
@@ -553,6 +580,8 @@ impl Watcher {
         limit: Duration,
     ) -> std::io::Result<ExitStatus> {
         let run = *self.run.lock().await;
+        let Launcher { sdk, config, .. } = &self.launcher;
+        let drawn_by_chip = avd::graphics(sdk, &config.device_folder) == "host";
         let boot = tokio::spawn(watch_boot(
             self.status.clone(),
             self.kill.clone(),
@@ -563,7 +592,13 @@ impl Watcher {
             (
                 self.launcher.config.device_folder.clone(),
                 self.start_failure.clone(),
+                drawn_by_chip,
             ),
+        ));
+        let look = tokio::spawn(look_at_chip(
+            cfg!(windows) && drawn_by_chip,
+            self.launcher.config.device_folder.clone(),
+            self.kill.clone(),
         ));
         let family = child.id().map(platform::Family::of);
         let exit = tokio::select! {
@@ -579,7 +614,26 @@ impl Watcher {
             }
         };
         boot.abort();
+        look.abort();
         exit
+    }
+
+    /// Whether the last run was drawn by the graphics chip and showed that it
+    /// cannot. Then the processor draws from now on.
+    fn chip_failed(&self) -> bool {
+        let Launcher { sdk, config, .. } = &self.launcher;
+        let folder = &config.device_folder;
+        if !cfg!(windows) || avd::graphics(sdk, folder) != "host" {
+            return false;
+        }
+        let log = log::read(folder);
+        let failed = log::chip_is_too_old(&log)
+            // The engine can end while it opens the chip.
+            .unwrap_or_else(|| log.contains("Initializing hardware OpenGLES emulation support"));
+        failed
+            && avd::let_processor_draw(sdk, folder)
+                .inspect_err(|error| tracing::error!(%error, "the way to draw is not kept"))
+                .is_ok()
     }
 
     fn status(&self) -> DeviceStatus {
@@ -589,6 +643,14 @@ impl Watcher {
     fn ending(&self) -> bool {
         self.asked_to_end.load(Ordering::Relaxed)
     }
+}
+
+/// What a continued Android needs: its screen was turned off to save it.
+async fn wake(android: &Adb) {
+    if let Err(error) = android.light_up().await {
+        tracing::warn!(%error, "the screen was not turned on");
+    }
+    correct_clock(android).await;
 }
 
 /// It stood still with Android.
@@ -606,7 +668,7 @@ async fn watch_boot(
     requested_memory_mb: u32,
     limit: Duration,
     (adb, console_port): (PathBuf, u16),
-    (folder, failure): (PathBuf, Arc<OnceLock<String>>),
+    (folder, failure, drawn_by_chip): (PathBuf, Arc<OnceLock<String>>, bool),
 ) {
     let booted = async {
         loop {
@@ -630,10 +692,12 @@ async fn watch_boot(
 
     let Some(report) = report else {
         tracing::error!(?limit, "Android has not finished booting");
-        // The next start boots, because the state counts as used.
-        if limit == CONTINUE_LIMIT {
-            let _ = kill.send(()).await;
+        // After a state the next start boots, because the state counts as used.
+        if limit != CONTINUE_LIMIT {
+            let minutes = limit.as_secs() / 60;
+            let _ = failure.set(format!("it was not ready after {minutes} minutes"));
         }
+        let _ = kill.send(()).await;
         return;
     };
     let Report {
@@ -655,7 +719,7 @@ async fn watch_boot(
         return;
     }
     // Only a debug build can have chosen that, see `graphics`.
-    if avd::graphics() == "host" && log::draws_in_software(&log::read(&folder)) {
+    if drawn_by_chip && log::draws_in_software(&log::read(&folder)) {
         let _ = failure.set("this computer's graphics chip cannot be used".into());
         tracing::error!("Android is drawn by the processor, so it is stopped");
         let _ = kill.send(()).await;
@@ -663,17 +727,44 @@ async fn watch_boot(
     }
     // A continued Android shows its screen about a second before adb has found
     // it again. Until then, an installation or the list of apps would fail.
+    let mut late = None;
     if limit == CONTINUE_LIMIT {
-        snapshot::wait_for_adb(&adb, console_port).await;
-        let android = Adb::new(adb, format!("emulator-{console_port}"));
-        if let Err(error) = android.light_up().await {
-            tracing::warn!(%error, "the screen was not turned on");
+        let reached = snapshot::wait_for_adb(&adb, console_port, snapshot::ADB_LIMIT).await;
+        let android = Adb::new(adb.clone(), format!("emulator-{console_port}"));
+        if reached {
+            wake(&android).await;
+        } else {
+            late = Some((adb, android));
         }
-        correct_clock(&android).await;
     }
     if change(&status, DeviceStatus::Running).is_ok() {
         let seconds = run.launched.elapsed().unwrap_or_default().as_secs_f32();
         tracing::info!(seconds, memory_mb, requested_memory_mb, "Android booted");
+    }
+    if let Some((adb, android)) = late
+        && snapshot::wait_for_adb(&adb, console_port, snapshot::LATE_ADB_LIMIT).await
+        && *status.borrow() == DeviceStatus::Running
+    {
+        tracing::info!("adb reaches the continued Android after all");
+        wake(&android).await;
+    }
+}
+
+/// Ends a start that cannot succeed, instead of waiting for its limit.
+async fn look_at_chip(needed: bool, folder: PathBuf, kill: mpsc::Sender<()>) {
+    if !needed {
+        return;
+    }
+    loop {
+        sleep(BOOT_POLL).await;
+        match log::chip_is_too_old(&log::read(&folder)) {
+            None => {}
+            Some(false) => return,
+            Some(true) => {
+                let _ = kill.send(()).await;
+                return;
+            }
+        }
     }
 }
 

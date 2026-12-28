@@ -2,6 +2,51 @@
 
 The newest version is at the top.
 
+## 0.1.16 (28 December 2026)
+
+### Fixed
+
+- **Windows: a saved phone no longer freezes when it continues.** An interrupt that was on its way to a processor was missing in the saved state, and this processor's timer could then stand still. In a hard test with a busy Android the old engine froze after 118 of 194 continued starts, the new one after none of 700. The first start after this update is a full one.
+
+## 0.1.15 (27 December 2026)
+
+### Changed
+
+- **Windows: a new build of the Android engine that keeps the processor's clock steady.** On a test machine with an Intel processor Android was ready after 72 instead of 113 seconds. On machines with an AMD processor nothing changed. The first start after this update is a full one, because a phone saved by the old engine does not fit the new one.
+
+## 0.1.14 (27 December 2026)
+
+### Fixed
+
+- **Windows: Android starts on computers with an old graphics chip.** It never got ready where the chip has only OpenGL 3.1, such as Intel HD Graphics 2000. ThabiPhone notices that now, lets the processor draw, and says so. Android works then, but slower.
+
+## 0.1.13 (27 December 2026)
+
+### Changed
+
+- **Windows: one restart instead of two.** If virtualization is switched off in the computer's BIOS or UEFI settings, ThabiPhone prepares Windows first and then restarts into these settings.
+
+### Fixed
+
+- "Android starts" could stay on the screen forever. ThabiPhone now says when a start takes longer than usual, and ends it after 10 minutes with the reason. The engine's log of the start before is kept.
+
+## 0.1.12 (27 December 2026)
+
+### Fixed
+
+- On a slow computer, a phone that continues could keep a dark screen and a clock that is behind, because ThabiPhone gave up too early. It now goes on trying while the phone is open.
+
+## 0.1.11 (27 December 2026)
+
+### New
+
+- **Windows: ready from the first installation.** If "Windows Hypervisor Platform" is off, the installer offers to switch it on. Windows asks for permission, and the computer restarts once. A computer that is ready is not asked anything.
+- The same button is in ThabiPhone, for everybody who said no at first.
+
+### Changed
+
+- ThabiPhone says what keeps Android from running on Windows: the feature that is off, a restart that is missing, or the BIOS setting. It named a driver before that nobody needs.
+
 ## 0.1.10 (26 December 2026)
 
 ### New

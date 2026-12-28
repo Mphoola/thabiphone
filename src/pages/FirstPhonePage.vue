@@ -2,16 +2,21 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
+import VirtualizationHelp from "../components/common/VirtualizationHelp.vue";
 import DownloadProgress from "../components/images/DownloadProgress.vue";
 import FirstDownload from "../components/images/FirstDownload.vue";
 import SplashScreen from "../components/screen/SplashScreen.vue";
 import * as backend from "../services/backend.js";
+import { isObstacle } from "../services/virtualization.js";
 import { useDevicesStore } from "../stores/devices.js";
 import { useImagesStore } from "../stores/images.js";
 
 const TITLES = {
   no_android: "Android is missing",
   not_enough_space: "Not enough free space",
+  windows_feature_off: "One step before Android can run",
+  restart_needed: "One restart, then Android can run",
+  virtualization_off: "This computer needs one setting for Android",
   acceleration_unavailable: "Android cannot run on this computer",
   engine_not_found: "ThabiPhone is incomplete",
   adb_missing: "ThabiPhone is incomplete",
@@ -72,6 +77,7 @@ onMounted(createPhone);
           <FirstDownload :overview="images.overview" @choose="download" @refresh="images.load" />
         </template>
       </template>
+      <VirtualizationHelp v-else-if="isObstacle(problem)" :obstacle="problem" @retry="createPhone" />
       <template v-else>
         <p role="alert">{{ problem.message }}</p>
         <button class="primary" @click="createPhone">Try again</button>

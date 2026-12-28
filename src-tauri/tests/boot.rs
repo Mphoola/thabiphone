@@ -180,6 +180,43 @@ async fn android_boots_shows_its_screen_and_keeps_its_data() {
 
 /// What the interface does with a device, with real Android: create, start,
 /// restart, close and reopen ThabiPhone, and end what a crash left running.
+/// GitHub's Windows machines have no graphics chip, which is as good as one that
+/// is too old. `THABIPHONE_GPU` must not be set.
+#[cfg(windows)]
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "boots real Android on a computer without a graphics chip"]
+async fn the_processor_draws_where_the_graphics_chip_cannot() {
+    assert!(std::env::var_os("THABIPHONE_GPU").is_none());
+    let sdk = common::engine();
+    let adb = sdk.adb();
+    let folder = tempfile::tempdir().unwrap();
+    let config = config(folder.path());
+    let emulator = common::emulator(sdk);
+    assert!(!emulator.draws_with_processor(&config.device_folder));
+
+    let started = Instant::now();
+    emulator.start(&config).await.unwrap();
+    wait_until_running(&emulator, &config).await;
+    println!("first boot: {:.1} s", started.elapsed().as_secs_f32());
+
+    assert!(emulator.draws_with_processor(&config.device_folder));
+    let serial = serial(&adb, &config.device_folder);
+    assert_eq!(shell(&adb, &serial, "getprop sys.boot_completed"), "1");
+    // The way to draw stays, so the state fits the next start.
+    emulator
+        .stop(&config.device_id, StopMode::Save)
+        .await
+        .unwrap();
+    emulator.start(&config).await.unwrap();
+    wait_until_running(&emulator, &config).await;
+    let log = std::fs::read_to_string(config.device_folder.join("engine.log")).unwrap();
+    assert!(!log.contains("Boot completed"), "{log}");
+    emulator
+        .stop(&config.device_id, StopMode::Force)
+        .await
+        .unwrap();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "boots real Android; run with npm run test:boot"]
 async fn a_device_works_from_creation_to_deletion() {
